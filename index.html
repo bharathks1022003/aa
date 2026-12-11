@@ -1,0 +1,3900 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CloudGuard CSPM — Enterprise Cloud Security Operations Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       1. ENTERPRISE SOC DESIGN TOKENS (#090D16 BASE / #111622 ELEVATED / #1E2638)
+       ========================================================================== */
+    :root {
+      --bg-base: #090D16;
+      --bg-panel: #111622;
+      --bg-panel-elevated: #161D2E;
+      --bg-input: #0B0F1A;
+      --bg-hover: rgba(30, 38, 56, 0.72);
+      --border-1px: #1E2638;
+      --border-active: #2E3B59;
+
+      --text-primary: #F1F5F9;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+
+      --brand-blue: #3B82F6;
+      --brand-cyan: #06B6D4;
+      --brand-indigo: #6366F1;
+
+      --sev-critical: #EF4444;
+      --sev-critical-bg: rgba(239, 68, 68, 0.12);
+      --sev-critical-border: rgba(239, 68, 68, 0.35);
+
+      --sev-high: #F97316;
+      --sev-high-bg: rgba(249, 115, 22, 0.12);
+      --sev-high-border: rgba(249, 115, 22, 0.35);
+
+      --sev-medium: #EAB308;
+      --sev-medium-bg: rgba(234, 179, 8, 0.12);
+      --sev-medium-border: rgba(234, 179, 8, 0.35);
+
+      --sev-low: #38BDF8;
+      --sev-low-bg: rgba(56, 189, 248, 0.12);
+      --sev-low-border: rgba(56, 189, 248, 0.35);
+
+      --status-pass: #10B981;
+      --status-pass-bg: rgba(16, 185, 129, 0.12);
+      --status-pass-border: rgba(16, 185, 129, 0.35);
+
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100vh;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .mono { font-family: var(--font-mono); }
+    .hidden { display: none !important; }
+
+    /* Custom Precision Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-base); }
+    ::-webkit-scrollbar-thumb { background: #1E2638; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+    /* ==========================================================================
+       2. CORE SURFACE & CONTROL PRIMITIVES
+       ========================================================================== */
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-1px);
+      border-radius: var(--radius-lg);
+    }
+
+    .panel-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-1px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-subtitle {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: #2563EB;
+      color: #FFFFFF;
+      border-color: #3B82F6;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: #1D4ED8;
+    }
+
+    .btn-emerald {
+      background: #059669;
+      color: #FFFFFF;
+      border-color: #10B981;
+    }
+    .btn-emerald:hover:not(:disabled) {
+      background: #047857;
+    }
+
+    .btn-secondary {
+      background: var(--bg-panel-elevated);
+      color: var(--text-primary);
+      border-color: var(--border-1px);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: #1E293B;
+      border-color: var(--border-active);
+    }
+
+    .btn-warning {
+      background: rgba(245, 158, 11, 0.12);
+      color: #FCD34D;
+      border-color: rgba(245, 158, 11, 0.32);
+    }
+    .btn-warning:hover:not(:disabled) {
+      background: rgba(245, 158, 11, 0.2);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.12);
+      color: #FCA5A5;
+      border-color: rgba(239, 68, 68, 0.32);
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.22);
+    }
+
+    .btn-xs {
+      padding: 4px 8px;
+      font-size: 11px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+
+    .badge-critical { background: var(--sev-critical-bg); color: #FCA5A5; border: 1px solid var(--sev-critical-border); }
+    .badge-high { background: var(--sev-high-bg); color: #FDBA74; border: 1px solid var(--sev-high-border); }
+    .badge-medium { background: var(--sev-medium-bg); color: #FDE047; border: 1px solid var(--sev-medium-border); }
+    .badge-low { background: var(--sev-low-bg); color: #7DD3FC; border: 1px solid var(--sev-low-border); }
+    .badge-resolved, .badge-pass { background: var(--status-pass-bg); color: #6EE7B7; border: 1px solid var(--status-pass-border); }
+    .badge-open { background: rgba(239, 68, 68, 0.14); color: #FDA4AF; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .badge-neutral { background: rgba(148, 163, 184, 0.1); color: #CBD5E1; border: 1px solid rgba(148, 163, 184, 0.22); }
+    .badge-blue { background: rgba(59, 130, 246, 0.14); color: #93C5FD; border: 1px solid rgba(59, 130, 246, 0.35); }
+
+    .input-ctrl, .select-ctrl {
+      background: var(--bg-input);
+      border: 1px solid var(--border-1px);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      padding: 6px 10px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .input-ctrl:focus, .select-ctrl:focus {
+      border-color: var(--brand-blue);
+    }
+
+    /* ==========================================================================
+       3. FULL-HEIGHT ENTERPRISE AUTHENTICATION GATE (LOGIN / REGISTER)
+       ========================================================================== */
+    #auth-gate {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      background: var(--bg-base);
+    }
+
+    .auth-telemetry-pane {
+      background: linear-gradient(160deg, #0D1321 0%, #090D16 100%);
+      border-right: 1px solid var(--border-1px);
+      padding: 36px 44px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .auth-grid-overlay {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(30, 38, 56, 0.45) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 38, 56, 0.45) 1px, transparent 1px);
+      background-size: 32px 32px;
+      mask-image: radial-gradient(circle at 30% 30%, black 25%, transparent 80%);
+      pointer-events: none;
+    }
+
+    .brand-mark {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+      position: relative;
+      z-index: 1;
+    }
+
+    .brand-shield {
+      width: 32px;
+      height: 32px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #2563EB 0%, #06B6D4 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 18px rgba(37, 99, 235, 0.4);
+    }
+
+    .live-telemetry-card {
+      background: rgba(17, 22, 34, 0.92);
+      border: 1px solid var(--border-1px);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .telemetry-metric-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-1px);
+    }
+
+    .auth-form-pane {
+      padding: 36px 44px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: var(--bg-base);
+    }
+
+    .auth-box {
+      width: 100%;
+      max-width: 440px;
+    }
+
+    .auth-tab-strip {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-1px);
+      border-radius: var(--radius-md);
+      padding: 3px;
+      margin-bottom: 18px;
+    }
+
+    .auth-tab {
+      padding: 7px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .auth-tab.active {
+      background: var(--bg-panel-elevated);
+      color: #FFFFFF;
+      border: 1px solid var(--border-active);
+    }
+
+    .field-group {
+      margin-bottom: 12px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
+    .role-filler-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .role-filler-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-1px);
+      border-radius: var(--radius-md);
+      padding: 9px 12px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .role-filler-btn:hover {
+      border-color: var(--brand-blue);
+      background: var(--bg-panel-elevated);
+    }
+
+    /* ==========================================================================
+       4. MAIN SAAS CONSOLE SHELL (LEFT RAIL + STICKY TOPBAR + WORKSPACE)
+       ========================================================================== */
+    #console-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .left-rail {
+      width: 236px;
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border-1px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      flex-shrink: 0;
+      z-index: 30;
+    }
+
+    .rail-top {
+      padding: 14px 12px;
+    }
+
+    .rail-section-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      padding: 14px 10px 6px;
+    }
+
+    .rail-nav-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 8px 10px;
+      margin-bottom: 2px;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.12s ease;
+    }
+
+    .rail-nav-btn:hover {
+      background: rgba(30, 38, 56, 0.55);
+      color: var(--text-primary);
+    }
+
+    .rail-nav-btn.active {
+      background: rgba(37, 99, 235, 0.14);
+      color: #FFFFFF;
+      border-color: rgba(59, 130, 246, 0.35);
+      font-weight: 600;
+    }
+
+    .rail-nav-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .rail-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: #1A2234;
+      color: var(--text-secondary);
+    }
+
+    .rail-nav-btn.active .rail-pill {
+      background: rgba(59, 130, 246, 0.25);
+      color: #93C5FD;
+    }
+
+    .rail-bottom {
+      padding: 12px;
+      border-top: 1px solid var(--border-1px);
+      background: #0D121D;
+    }
+
+    .console-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    /* Sticky Top Global Operations Header */
+    .global-topbar {
+      background: rgba(17, 22, 34, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-1px);
+      padding: 9px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 25;
+    }
+
+    .topbar-left, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .scope-selector-group {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg-input);
+      border: 1px solid var(--border-1px);
+      border-radius: var(--radius-sm);
+      padding: 2px 6px;
+      gap: 6px;
+    }
+
+    .scope-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .scope-select {
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 4px 2px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .scope-select option {
+      background: var(--bg-panel);
+      color: var(--text-primary);
+    }
+
+    /* Export Dropdown */
+    .dropdown-wrap {
+      position: relative;
+    }
+
+    .dropdown-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 5px);
+      width: 215px;
+      background: var(--bg-panel-elevated);
+      border: 1px solid var(--border-active);
+      border-radius: var(--radius-md);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65);
+      padding: 5px;
+      z-index: 50;
+    }
+
+    .dropdown-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      padding: 8px 10px;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 500;
+      border-radius: 5px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .dropdown-item:hover {
+      background: rgba(59, 130, 246, 0.16);
+      color: #FFFFFF;
+    }
+
+    .session-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-1px);
+      border-radius: var(--radius-sm);
+      padding: 4px 10px;
+    }
+
+    .workspace-container {
+      padding: 18px 20px 48px;
+      max-width: 1600px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* ==========================================================================
+       5. HIGH-DENSITY KPI BAR, CHARTS & DATA TABLES
+       ========================================================================== */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .kpi-tile {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-1px);
+      border-radius: var(--radius-lg);
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .kpi-tile-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-tile-val {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 6px 0 4px;
+      line-height: 1.1;
+    }
+
+    .kpi-tile-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .overview-charts-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 0.85fr 0.8fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .chart-body {
+      padding: 14px 16px;
+    }
+
+    .pillar-row {
+      margin-bottom: 13px;
+    }
+    .pillar-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 7px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-1px);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 5px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.5s ease;
+    }
+
+    /* Compact Enterprise Data Tables */
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table.soc-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 12px;
+    }
+
+    table.soc-table th {
+      padding: 9px 14px;
+      background: #0D121D;
+      color: var(--text-secondary);
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border-1px);
+      white-space: nowrap;
+    }
+
+    table.soc-table td {
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border-1px);
+      vertical-align: middle;
+    }
+
+    table.soc-table tbody tr {
+      transition: background 0.1s ease;
+    }
+
+    table.soc-table tbody tr.clickable-row {
+      cursor: pointer;
+    }
+
+    table.soc-table tbody tr:hover {
+      background: var(--bg-hover);
+    }
+
+    /* ==========================================================================
+       6. SLIDE-OVER DETAIL & REMEDIATION DRAWER (WITH JSON HIGHLIGHTING)
+       ========================================================================== */
+    .drawer-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 13, 0.76);
+      backdrop-filter: blur(4px);
+      z-index: 60;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .drawer-sheet {
+      width: 100%;
+      max-width: 680px;
+      height: 100vh;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border-active);
+      display: flex;
+      flex-direction: column;
+      box-shadow: -18px 0 48px rgba(0, 0, 0, 0.75);
+      animation: drawerSlide 0.2s ease-out;
+    }
+
+    @keyframes drawerSlide {
+      from { transform: translateX(100%); }
+      to { transform: translateX(0); }
+    }
+
+    .drawer-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-1px);
+      background: #0D121D;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .drawer-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .drawer-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border-1px);
+      background: #0D121D;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* JSON Inspector with Misconfiguration Line Highlighting */
+    .json-inspector-box {
+      background: #070A12;
+      border: 1px solid var(--border-1px);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+
+    .json-inspector-bar {
+      padding: 6px 12px;
+      background: #131927;
+      border-bottom: 1px solid var(--border-1px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--text-secondary);
+      font-size: 11px;
+    }
+
+    .json-lines {
+      padding: 8px 0;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .json-line {
+      padding: 2px 14px;
+      display: flex;
+      gap: 12px;
+      white-space: pre;
+      color: #CBD5E1;
+    }
+
+    .json-line.highlight-bad {
+      background: rgba(239, 68, 68, 0.18);
+      border-left: 3px solid #EF4444;
+      color: #FCA5A5;
+      font-weight: 600;
+    }
+
+    .json-line.highlight-good {
+      background: rgba(16, 185, 129, 0.14);
+      border-left: 3px solid #10B981;
+      color: #6EE7B7;
+      font-weight: 600;
+    }
+
+    .json-ln {
+      color: var(--text-muted);
+      user-select: none;
+      min-width: 20px;
+      text-align: right;
+    }
+
+    .code-snippet-box {
+      background: #070A12;
+      border: 1px solid var(--border-1px);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .code-snippet-pre {
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: #7DD3FC;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      line-height: 1.5;
+    }
+
+    /* ==========================================================================
+       7. LIVE BOTO3 SCANNER TERMINAL & MODALS
+       ========================================================================== */
+    .terminal-console {
+      background: #060911;
+      border: 1px solid var(--border-1px);
+      border-radius: var(--radius-md);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 12px 14px;
+      height: 205px;
+      overflow-y: auto;
+      color: #CBD5E1;
+      line-height: 1.55;
+    }
+
+    .term-line-info { color: #38BDF8; }
+    .term-line-warn { color: #FBBF24; }
+    .term-line-err  { color: #F87171; }
+    .term-line-ok   { color: #34D399; }
+
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 13, 0.8);
+      backdrop-filter: blur(5px);
+      z-index: 70;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 780px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-active);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+    }
+
+    /* Toast Stack */
+    #toast-stack {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 360px;
+    }
+
+    .toast-card {
+      background: var(--bg-panel-elevated);
+      border: 1px solid var(--border-active);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 12px;
+      animation: toastPop 0.18s ease-out;
+    }
+
+    @keyframes toastPop {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Printable PDF Audit Report */
+    .pdf-sheet {
+      background: #FFFFFF;
+      color: #0F172A;
+      padding: 32px;
+      font-family: var(--font-sans);
+    }
+    .pdf-sheet table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+      margin-top: 12px;
+    }
+    .pdf-sheet th, .pdf-sheet td {
+      border: 1px solid #CBD5E1;
+      padding: 6px 8px;
+      text-align: left;
+    }
+    .pdf-sheet th { background: #F1F5F9; font-weight: 700; }
+
+    @media print {
+      body * { visibility: hidden !important; }
+      #pdf-report-modal, #pdf-report-modal * { visibility: visible !important; }
+      #pdf-report-modal {
+        position: absolute !important;
+        inset: 0 !important;
+        padding: 0 !important;
+        background: #FFFFFF !important;
+        display: block !important;
+      }
+      #pdf-modal-dialog {
+        max-width: 100% !important;
+        max-height: none !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+      .no-print { display: none !important; }
+    }
+
+    /* ==========================================================================
+       8. RESPONSIVE ADAPTATIONS
+       ========================================================================== */
+    @media (max-width: 1200px) {
+      .kpi-strip { grid-template-columns: repeat(3, 1fr); }
+      .overview-charts-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 920px) {
+      #auth-gate { grid-template-columns: 1fr; }
+      .auth-telemetry-pane { display: none; }
+      #console-shell { flex-direction: column; }
+      .left-rail {
+        width: 100%;
+        height: auto;
+        position: relative;
+      }
+      .rail-nav-list {
+        display: flex;
+        overflow-x: auto;
+        gap: 4px;
+      }
+      .rail-nav-btn { width: auto; }
+      .rail-bottom, .rail-section-label { display: none; }
+    }
+
+    @media (max-width: 640px) {
+      .kpi-strip { grid-template-columns: 1fr; }
+      .workspace-container { padding: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       1. ENTERPRISE AUTHENTICATION & RBAC LOGIN GATE
+       ======================================================================== -->
+  <section id="auth-gate">
+    <!-- Left Enterprise Telemetry & Multi-Account Status Pane -->
+    <div class="auth-telemetry-pane">
+      <div class="auth-grid-overlay"></div>
+
+      <div class="brand-mark">
+        <div class="brand-shield">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <span>CloudGuard <span style="color: var(--brand-cyan);">CSPM</span></span>
+        <span class="badge badge-blue mono" style="margin-left: 6px;">v4.8.2-ENT</span>
+      </div>
+
+      <div style="position: relative; z-index: 1; max-width: 540px;">
+        <div style="display: inline-flex; align-items: center; gap: 7px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); padding: 4px 10px; border-radius: 999px; font-size: 11px; color: #6EE7B7; font-weight: 600; margin-bottom: 16px;">
+          <span style="width: 7px; height: 7px; border-radius: 50%; background: #10B981;"></span>
+          ALL COLLECTORS OPERATIONAL • BOTO3 READ-ONLY TELEMETRY SYNCED
+        </div>
+
+        <h1 style="font-size: 28px; font-weight: 800; line-height: 1.18; letter-spacing: -0.025em; color: #FFFFFF;">
+          Continuous Cloud Security Posture &amp; Configuration Governance
+        </h1>
+        <p style="font-size: 13.5px; color: var(--text-secondary); margin-top: 12px; line-height: 1.6;">
+          Real-time policy evaluation engine across multi-account AWS infrastructure. Inspect S3 bucket ACLs, IAM privilege boundaries, and VPC security groups with automated remediation playbooks and SQLite-backed compliance auditing.
+        </p>
+
+        <div class="live-telemetry-card" style="margin-top: 24px;">
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary);">
+              Connected Organization Scope
+            </span>
+            <span class="mono" style="font-size: 11px; color: var(--brand-cyan);">org-9948210482</span>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 12px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; background: var(--bg-input); padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border-1px);">
+              <div>
+                <div class="mono" style="font-size: 12px; font-weight: 600; color: #F1F5F9;">prod-core-849201948210</div>
+                <div style="font-size: 11px; color: var(--text-muted);">Production Workloads • ap-south-1, us-east-1</div>
+              </div>
+              <span class="badge badge-pass">Active Collector</span>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-between; background: var(--bg-input); padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border-1px);">
+              <div>
+                <div class="mono" style="font-size: 12px; font-weight: 600; color: #F1F5F9;">staging-sec-391048291044</div>
+                <div style="font-size: 11px; color: var(--text-muted);">Pre-Prod &amp; Security Tooling • ap-south-1, us-east-1</div>
+              </div>
+              <span class="badge badge-pass">Active Collector</span>
+            </div>
+          </div>
+
+          <div class="telemetry-metric-row">
+            <div>
+              <div style="font-size: 10.5px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Policy Rules</div>
+              <div class="mono" style="font-size: 16px; font-weight: 700; color: #FFFFFF; margin-top: 2px;">14 CIS Checks</div>
+            </div>
+            <div>
+              <div style="font-size: 10.5px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Monitored Assets</div>
+              <div class="mono" style="font-size: 16px; font-weight: 700; color: #FFFFFF; margin-top: 2px;">16 Resources</div>
+            </div>
+            <div>
+              <div style="font-size: 10.5px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Persistence</div>
+              <div class="mono" style="font-size: 16px; font-weight: 700; color: #38BDF8; margin-top: 2px;">CloudGuardDB</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--text-muted); border-top: 1px solid var(--border-1px); padding-top: 14px;">
+        <span>CIS AWS Foundations Benchmark v3.0 • NIST 800-53 Rev.5</span>
+        <span class="mono">TLS 1.3 / RBAC ENFORCED</span>
+      </div>
+    </div>
+
+    <!-- Right Sign-In & Role Credential Filler Pane -->
+    <div class="auth-form-pane">
+      <div class="auth-box">
+        <div style="margin-bottom: 18px;">
+          <h2 style="font-size: 20px; font-weight: 700; color: #FFFFFF;">Security Operations Sign-In</h2>
+          <p style="font-size: 12px; color: var(--text-secondary); margin-top: 3px;">Authenticate against <span class="mono">CloudGuardDB.users</span> with RBAC role enforcement</p>
+        </div>
+
+        <div class="auth-tab-strip">
+          <button type="button" id="auth-tab-signin" class="auth-tab active" onclick="switchAuthMode('signin')">Sign In</button>
+          <button type="button" id="auth-tab-register" class="auth-tab" onclick="switchAuthMode('register')">Create Analyst Account</button>
+        </div>
+
+        <div id="auth-error-banner" class="hidden" style="background: var(--sev-critical-bg); border: 1px solid var(--sev-critical-border); color: #FCA5A5; padding: 8px 12px; border-radius: 6px; font-size: 12px; margin-bottom: 12px;"></div>
+
+        <!-- Sign In Form -->
+        <form id="signin-form" onsubmit="handleSignIn(event)">
+          <div class="field-group">
+            <label class="field-label" for="signin-env">Target Environment Scope</label>
+            <select id="signin-env" class="select-ctrl" style="width: 100%;">
+              <option value="ALL">All Organization Accounts (prod-core + staging-sec)</option>
+              <option value="prod-core-849201948210">prod-core-849201948210 (Production)</option>
+              <option value="staging-sec-391048291044">staging-sec-391048291044 (Staging Security)</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="signin-email">Work Email</label>
+            <input type="email" id="signin-email" class="input-ctrl mono" style="width: 100%;" value="admin@cloudguard.io" required />
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="signin-password">Password</label>
+            <input type="password" id="signin-password" class="input-ctrl mono" style="width: 100%;" value="Admin@2026" required />
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width: 100%; padding: 9px 14px; margin-top: 4px; font-size: 13px;">
+            Authenticate Session
+          </button>
+        </form>
+
+        <!-- Create Analyst Account Form -->
+        <form id="register-form" class="hidden" onsubmit="handleRegisterAnalyst(event)">
+          <div class="field-group">
+            <label class="field-label" for="reg-fullname">Analyst Full Name</label>
+            <input type="text" id="reg-fullname" class="input-ctrl" style="width: 100%;" placeholder="Nikhil Deshmukh" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="reg-email">Enterprise Email</label>
+            <input type="email" id="reg-email" class="input-ctrl mono" style="width: 100%;" placeholder="nikhil.d@cloudguard.io" required />
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div class="field-group">
+              <label class="field-label" for="reg-password">Password</label>
+              <input type="password" id="reg-password" class="input-ctrl mono" style="width: 100%;" placeholder="Min 6 chars" minlength="6" required />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="reg-role-select">Assigned Security Role</label>
+              <select id="reg-role-select" class="select-ctrl" style="width: 100%;"></select>
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="reg-dept">Security Team / Department</label>
+            <input type="text" id="reg-dept" class="input-ctrl" style="width: 100%;" value="Cloud Detection & Response" required />
+          </div>
+          <button type="submit" class="btn btn-emerald" style="width: 100%; padding: 9px 14px; font-size: 13px;">
+            Provision Analyst Account &amp; Launch Console
+          </button>
+        </form>
+
+        <!-- 3 One-Click Role Credential Fillers -->
+        <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-1px);">
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary);">
+              One-Click RBAC Credential Fillers
+            </span>
+            <span style="font-size: 11px; color: var(--text-muted);">Fills &amp; signs in</span>
+          </div>
+
+          <div class="role-filler-grid">
+            <button type="button" class="role-filler-btn" onclick="fillAndLoginRole('admin@cloudguard.io', 'Admin@2026')">
+              <div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <span style="font-weight: 700; color: #FFFFFF; font-size: 12px;">Security Admin</span>
+                  <span class="badge badge-blue">Full Read/Write</span>
+                </div>
+                <div class="mono" style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">admin@cloudguard.io / Admin@2026</div>
+                <div style="font-size: 10.5px; color: var(--text-muted); margin-top: 2px;">Scans, automated fixes, rule toggling, drift injection &amp; user RBAC</div>
+              </div>
+              <span style="color: var(--brand-blue); font-weight: 700;">→</span>
+            </button>
+
+            <button type="button" class="role-filler-btn" onclick="fillAndLoginRole('auditor@cloudguard.io', 'Auditor@2026')">
+              <div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <span style="font-weight: 700; color: #FFFFFF; font-size: 12px;">Cloud Auditor</span>
+                  <span class="badge badge-medium">Read-Only Compliance</span>
+                </div>
+                <div class="mono" style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">auditor@cloudguard.io / Auditor@2026</div>
+                <div style="font-size: 10.5px; color: var(--text-muted); margin-top: 2px;">Inspect findings, JSON configs, DB tables &amp; exports (Fixes locked)</div>
+              </div>
+              <span style="color: var(--brand-blue); font-weight: 700;">→</span>
+            </button>
+
+            <button type="button" class="role-filler-btn" onclick="fillAndLoginRole('devops@cloudguard.io', 'Devops@2026')">
+              <div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <span style="font-weight: 700; color: #FFFFFF; font-size: 12px;">DevOps Engineer</span>
+                  <span class="badge badge-pass">Remediation &amp; Fixer</span>
+                </div>
+                <div class="mono" style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">devops@cloudguard.io / Devops@2026</div>
+                <div style="font-size: 10.5px; color: var(--text-muted); margin-top: 2px;">CLI/Terraform patches, execute fixes &amp; scans (User admin locked)</div>
+              </div>
+              <span style="color: var(--brand-blue); font-weight: 700;">→</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       2. MAIN SAAS CONSOLE SHELL
+       ======================================================================== -->
+  <div id="console-shell" class="hidden">
+    <!-- Left Sidebar Navigation -->
+    <aside class="left-rail">
+      <div class="rail-top">
+        <div class="brand-mark" style="padding: 4px 6px 12px; border-bottom: 1px solid var(--border-1px);">
+          <div class="brand-shield" style="width: 28px; height: 28px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </div>
+          <div>
+            <div style="font-size: 14px; line-height: 1.1;">CloudGuard <span style="color: var(--brand-cyan);">CSPM</span></div>
+            <div class="mono" style="font-size: 10px; color: var(--text-muted); font-weight: 500;">AWS Security Hub Engine</div>
+          </div>
+        </div>
+
+        <div class="rail-section-label">Posture &amp; Detection</div>
+        <nav class="rail-nav-list" id="rail-nav">
+          <button type="button" class="rail-nav-btn active" data-view="overview" onclick="navigateToView('overview')">
+            <span class="rail-nav-left">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+              Posture Overview
+            </span>
+          </button>
+
+          <button type="button" class="rail-nav-btn" data-view="findings" onclick="navigateToView('findings')">
+            <span class="rail-nav-left">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              Findings &amp; Rules
+            </span>
+            <span class="rail-pill" id="rail-open-count">0</span>
+          </button>
+
+          <button type="button" class="rail-nav-btn" data-view="assets" onclick="navigateToView('assets')">
+            <span class="rail-nav-left">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+              Asset Inventory
+            </span>
+            <span class="rail-pill" id="rail-asset-count">16</span>
+          </button>
+
+          <div class="rail-section-label">Governance &amp; Engine</div>
+
+          <button type="button" class="rail-nav-btn" data-view="scanner" onclick="navigateToView('scanner')">
+            <span class="rail-nav-left">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+              Rule Engine &amp; Scanner
+            </span>
+            <span class="rail-pill" id="rail-rule-count">14</span>
+          </button>
+
+          <button type="button" class="rail-nav-btn" data-view="database" onclick="navigateToView('database')">
+            <span class="rail-nav-left">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+              Database &amp; RBAC Admin
+            </span>
+            <span class="rail-pill">7 TBL</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="rail-bottom">
+        <div style="display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--text-secondary);">
+          <span>SQLite Store</span>
+          <span style="color: var(--status-pass); font-weight: 700;">● PERSISTED</span>
+        </div>
+        <div class="mono" style="font-size: 10.5px; color: var(--text-muted); margin-top: 4px;" id="rail-db-stats">
+          7 tables • 0 audit events
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Operations Workspace -->
+    <div class="console-main">
+      <!-- Global Sticky Operations Header -->
+      <header class="global-topbar">
+        <div class="topbar-left">
+          <!-- AWS Account Scope Filter -->
+          <div class="scope-selector-group">
+            <span class="scope-label">Account</span>
+            <select id="global-account-filter" class="scope-select" onchange="handleGlobalScopeChange()">
+              <option value="ALL">All Accounts (2)</option>
+              <option value="prod-core-849201948210">prod-core-849201948210</option>
+              <option value="staging-sec-391048291044">staging-sec-391048291044</option>
+            </select>
+          </div>
+
+          <!-- AWS Region Filter -->
+          <div class="scope-selector-group">
+            <span class="scope-label">Region</span>
+            <select id="global-region-filter" class="scope-select" onchange="handleGlobalScopeChange()">
+              <option value="ALL">All Regions</option>
+              <option value="ap-south-1">ap-south-1 (Mumbai)</option>
+              <option value="us-east-1">us-east-1 (N. Virginia)</option>
+              <option value="global">global (IAM)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <!-- Simulate Drift Button -->
+          <button type="button" id="btn-simulate-drift" class="btn btn-warning btn-xs" onclick="simulateConfigurationDrift()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            Simulate Drift
+          </button>
+
+          <!-- Run Posture Scan Button -->
+          <button type="button" id="btn-run-scan" class="btn btn-primary btn-xs" onclick="executeAnimatedPostureScan('Manual Console Scan')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            Run Posture Scan
+          </button>
+
+          <!-- Export Report Dropdown -->
+          <div class="dropdown-wrap">
+            <button type="button" id="btn-export-dropdown" class="btn btn-secondary btn-xs" onclick="toggleExportDropdown(event)">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Export Report ▾
+            </button>
+            <div id="export-dropdown-menu" class="dropdown-menu hidden">
+              <button type="button" class="dropdown-item" onclick="downloadFindingsCsvReport()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                Download Findings (.CSV)
+              </button>
+              <button type="button" class="dropdown-item" onclick="openPrintablePdfModal()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                Executive Audit Report (PDF)
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Session & Role Chip -->
+          <div class="session-chip">
+            <div>
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <span id="topbar-user-name" style="font-weight: 700; font-size: 11.5px;">Admin</span>
+                <span id="topbar-role-badge" class="badge badge-blue">Security Admin</span>
+              </div>
+              <div class="mono" id="topbar-user-email" style="font-size: 10px; color: var(--text-muted);">admin@cloudguard.io</div>
+            </div>
+            <button type="button" class="btn btn-secondary btn-xs" onclick="signOutSession()" title="Switch Role or Sign Out">
+              Switch Role / Logout
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Workspace Content Area -->
+      <main class="workspace-container">
+
+        <!-- ==================================================================
+             VIEW 1: SECURITY POSTURE OVERVIEW
+             ================================================================== -->
+        <section id="view-overview">
+          <!-- Compact 5-Tile Top KPI Bar -->
+          <div class="kpi-strip">
+            <div class="kpi-tile">
+              <div class="kpi-tile-header">
+                <span>Posture Score</span>
+                <span id="kpi-score-badge" class="badge badge-medium">Evaluating</span>
+              </div>
+              <div class="kpi-tile-val mono" id="kpi-posture-score">0%</div>
+              <div class="kpi-tile-meta">Weighted pass/fail ratio across active CIS rules</div>
+            </div>
+
+            <div class="kpi-tile">
+              <div class="kpi-tile-header">
+                <span>Open Critical / High</span>
+                <span class="badge badge-critical" id="kpi-crit-pill">0 CRIT</span>
+              </div>
+              <div class="kpi-tile-val mono" id="kpi-crit-high-count" style="color: #FCA5A5;">0</div>
+              <div class="kpi-tile-meta" id="kpi-sev-breakdown">0 Critical • 0 High • 0 Medium</div>
+            </div>
+
+            <div class="kpi-tile">
+              <div class="kpi-tile-header">
+                <span>Failing vs Passing</span>
+                <span class="badge badge-neutral mono" id="kpi-pass-ratio-pill">0% PASS</span>
+              </div>
+              <div class="kpi-tile-val mono" id="kpi-fail-pass-val">0 / 0</div>
+              <div class="kpi-tile-meta">Failing evaluations vs. compliant controls</div>
+            </div>
+
+            <div class="kpi-tile">
+              <div class="kpi-tile-header">
+                <span>Monitored Assets</span>
+                <span class="badge badge-blue">BOTO3 RO</span>
+              </div>
+              <div class="kpi-tile-val mono" id="kpi-assets-val">16</div>
+              <div class="kpi-tile-meta" id="kpi-assets-sub">S3 Buckets • IAM • VPC Network</div>
+            </div>
+
+            <div class="kpi-tile">
+              <div class="kpi-tile-header">
+                <span>Last Scan Telemetry</span>
+                <span class="badge badge-pass mono" id="kpi-last-scan-id">SCN-000</span>
+              </div>
+              <div class="kpi-tile-val mono" id="kpi-last-scan-time" style="font-size: 16px; margin: 10px 0 6px;">--:--</div>
+              <div class="kpi-tile-meta" id="kpi-last-scan-actor">Triggered by System</div>
+            </div>
+          </div>
+
+          <!-- Mid Row: Trend Line Chart + Category Breakdown + CIS Compliance Gauge -->
+          <div class="overview-charts-grid">
+            <!-- Posture Score Trend Over Time -->
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <div class="panel-title">Posture Score Trend Across Historical Scans</div>
+                  <div class="panel-subtitle">Live telemetry persisted in <span class="mono">scan_history</span></div>
+                </div>
+                <span class="badge badge-blue mono" id="trend-delta-pill">+0% DELTA</span>
+              </div>
+              <div class="chart-body">
+                <div id="posture-trend-svg" style="width: 100%; height: 185px;"></div>
+              </div>
+            </div>
+
+            <!-- Category Risk Breakdown Bars -->
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <div class="panel-title">Category Risk Breakdown</div>
+                  <div class="panel-subtitle">S3 vs. IAM vs. Network compliance</div>
+                </div>
+              </div>
+              <div class="chart-body" id="category-bars-container"></div>
+            </div>
+
+            <!-- CIS AWS Benchmark v3.0 Gauge -->
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <div class="panel-title">CIS AWS Benchmark v3.0</div>
+                  <div class="panel-subtitle">Control pass readiness</div>
+                </div>
+              </div>
+              <div class="chart-body" style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;">
+                <div style="position: relative; width: 140px; height: 140px;">
+                  <svg width="140" height="140" viewBox="0 0 140 140">
+                    <circle cx="70" cy="70" r="56" fill="none" stroke="#1E2638" stroke-width="12" />
+                    <circle id="cis-gauge-arc" cx="70" cy="70" r="56" fill="none" stroke="#3B82F6" stroke-width="12" stroke-linecap="round"
+                            stroke-dasharray="351.86" stroke-dashoffset="351.86" transform="rotate(-90 70 70)"
+                            style="transition: stroke-dashoffset 0.6s ease;" />
+                  </svg>
+                  <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                    <span class="mono" id="cis-gauge-pct" style="font-size: 24px; font-weight: 800; color: #FFFFFF;">0%</span>
+                    <span style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">CIS Score</span>
+                  </div>
+                </div>
+                <div style="font-size: 11px; color: var(--text-secondary); margin-top: 8px;" id="cis-gauge-caption">
+                  0 of 14 controls fully compliant
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Priority Attack Paths & Immediate Remediations Queue -->
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">
+                  <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--sev-critical);"></span>
+                  Priority Attack Paths &amp; Immediate Remediations
+                </div>
+                <div class="panel-subtitle">Highest-weight open exposures sorted by blast radius — click any row to inspect JSON &amp; remediate</div>
+              </div>
+              <button type="button" class="btn btn-secondary btn-xs" onclick="navigateToView('findings')">
+                Open Full Findings Workbench →
+              </button>
+            </div>
+            <div class="table-scroll">
+              <table class="soc-table">
+                <thead>
+                  <tr>
+                    <th>Rule ID</th>
+                    <th>Severity</th>
+                    <th>Exposure Title</th>
+                    <th>Target Resource &amp; ARN</th>
+                    <th>Category</th>
+                    <th>CIS Control</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="priority-queue-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             VIEW 2: FINDINGS & RULE EVALUATIONS (CORE WORKBENCH)
+             ================================================================== -->
+        <section id="view-findings" class="hidden">
+          <div class="panel" style="margin-bottom: 14px;">
+            <div class="panel-header">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <input type="text" id="findings-search-input" class="input-ctrl" style="width: 260px;"
+                       placeholder="Search Rule ID, ARN, resource name..." oninput="renderFindingsWorkbench()" />
+
+                <select id="findings-cat-filter" class="select-ctrl" onchange="renderFindingsWorkbench()">
+                  <option value="ALL">Category: All (3)</option>
+                  <option value="S3">S3 Storage</option>
+                  <option value="IAM">IAM Identity &amp; Access</option>
+                  <option value="Network">Network &amp; Perimeter</option>
+                </select>
+
+                <select id="findings-sev-filter" class="select-ctrl" onchange="renderFindingsWorkbench()">
+                  <option value="ALL">Severity: All</option>
+                  <option value="Critical">Critical (Weight 25)</option>
+                  <option value="High">High (Weight 15)</option>
+                  <option value="Medium">Medium (Weight 8)</option>
+                </select>
+
+                <select id="findings-status-filter" class="select-ctrl" onchange="renderFindingsWorkbench()">
+                  <option value="OPEN" selected>Status: OPEN</option>
+                  <option value="RESOLVED">Status: RESOLVED</option>
+                  <option value="ALL">Status: All</option>
+                </select>
+              </div>
+
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span class="mono" id="findings-match-count" style="font-size: 11.5px; color: var(--text-secondary);">0 findings</span>
+                <button type="button" class="btn btn-secondary btn-xs" onclick="downloadFindingsCsvReport()">Export CSV</button>
+              </div>
+            </div>
+
+            <div class="table-scroll">
+              <table class="soc-table">
+                <thead>
+                  <tr>
+                    <th>Rule ID</th>
+                    <th>Severity</th>
+                    <th>Finding Title</th>
+                    <th>Resource Name &amp; ARN</th>
+                    <th>Category</th>
+                    <th>CIS Control</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="findings-workbench-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             VIEW 3: CLOUD ASSET INVENTORY (16 AWS RESOURCES)
+             ================================================================== -->
+        <section id="view-assets" class="hidden">
+          <div class="panel">
+            <div class="panel-header">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <input type="text" id="assets-search-input" class="input-ctrl" style="width: 260px;"
+                       placeholder="Filter by Asset ID, ARN, resource, team..." oninput="renderAssetsInventoryTable()" />
+                <select id="assets-cat-filter" class="select-ctrl" onchange="renderAssetsInventoryTable()">
+                  <option value="ALL">All Categories (16)</option>
+                  <option value="S3">S3 Storage (6)</option>
+                  <option value="IAM">IAM Identity (5)</option>
+                  <option value="Network">Network &amp; Perimeter (5)</option>
+                </select>
+              </div>
+              <div class="panel-subtitle">Click any asset to inspect live Boto3 configuration JSON</div>
+            </div>
+
+            <div class="table-scroll">
+              <table class="soc-table">
+                <thead>
+                  <tr>
+                    <th>Asset ID</th>
+                    <th>Resource Name &amp; ARN</th>
+                    <th>Service</th>
+                    <th>Account &amp; Region</th>
+                    <th>Owner Team</th>
+                    <th>Compliance Status</th>
+                    <th>Raw Config</th>
+                  </tr>
+                </thead>
+                <tbody id="assets-inventory-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             VIEW 4: RULE ENGINE & LIVE SCANNER
+             ================================================================== -->
+        <section id="view-scanner" class="hidden">
+          <!-- Live Boto3 Scanner Terminal Panel -->
+          <div class="panel" style="margin-bottom: 16px;">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">Live Boto3 / AWS Config Read-Only Evaluation Scanner</div>
+                <div class="panel-subtitle">Streams real-time API collector calls across S3, IAM, and EC2/VPC endpoints</div>
+              </div>
+              <div style="display: flex; gap: 8px;">
+                <button type="button" id="scanner-view-drift-btn" class="btn btn-warning btn-xs" onclick="simulateConfigurationDrift()">
+                  Inject Config Drift
+                </button>
+                <button type="button" id="scanner-view-run-btn" class="btn btn-primary btn-xs" onclick="executeAnimatedPostureScan('Live Scanner Console Run')">
+                  ▶ Execute Full Boto3 Scan
+                </button>
+              </div>
+            </div>
+            <div class="chart-body">
+              <div id="boto3-terminal-output" class="terminal-console"></div>
+            </div>
+          </div>
+
+          <!-- 14 Security Rules Management Table -->
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">Security Policy Ruleset (<span class="mono">security_rules</span>)</div>
+                <div class="panel-subtitle">Toggle rules ON/OFF or adjust severity weights (Security Admin permission required)</div>
+              </div>
+              <span id="rule-admin-lock-note" class="badge badge-neutral">RBAC Checked</span>
+            </div>
+            <div class="table-scroll">
+              <table class="soc-table">
+                <thead>
+                  <tr>
+                    <th>Rule ID</th>
+                    <th>Category</th>
+                    <th>Policy Title</th>
+                    <th>CIS Control</th>
+                    <th>Severity</th>
+                    <th>Weight</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="rule-engine-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             VIEW 5: DATABASE & RBAC ADMIN (7 SQLITE TABLES + USER PROVISIONING)
+             ================================================================== -->
+        <section id="view-database" class="hidden">
+          <!-- RBAC Permission Matrix & Add Analyst Form -->
+          <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px; margin-bottom: 16px;">
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <div class="panel-title">RBAC Role Permission Matrix (<span class="mono">roles</span>)</div>
+                  <div class="panel-subtitle">Enforced across all scanner, remediation &amp; admin APIs</div>
+                </div>
+              </div>
+              <div class="table-scroll">
+                <table class="soc-table">
+                  <thead>
+                    <tr>
+                      <th>Role</th>
+                      <th>Run Scan</th>
+                      <th>Remediate</th>
+                      <th>Edit Rules</th>
+                      <th>Manage Users</th>
+                      <th>Export</th>
+                    </tr>
+                  </thead>
+                  <tbody id="rbac-matrix-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <div class="panel-title">Provision Security Team Member</div>
+                  <div class="panel-subtitle">Inserts new user into <span class="mono">CloudGuardDB.users</span></div>
+                </div>
+                <span id="user-admin-badge" class="badge badge-blue">Admin Only</span>
+              </div>
+              <form id="admin-add-user-form" onsubmit="handleAdminAddUser(event)" style="padding: 14px 16px;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                  <div>
+                    <label class="field-label">Full Name</label>
+                    <input type="text" id="admin-new-name" class="input-ctrl" style="width: 100%;" placeholder="Kavita Sharma" required />
+                  </div>
+                  <div>
+                    <label class="field-label">Work Email</label>
+                    <input type="email" id="admin-new-email" class="input-ctrl mono" style="width: 100%;" placeholder="kavita@cloudguard.io" required />
+                  </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 12px;">
+                  <div>
+                    <label class="field-label">Password</label>
+                    <input type="password" id="admin-new-pass" class="input-ctrl mono" style="width: 100%;" value="Analyst@2026" required />
+                  </div>
+                  <div>
+                    <label class="field-label">Role</label>
+                    <select id="admin-new-role" class="select-ctrl" style="width: 100%;"></select>
+                  </div>
+                  <div>
+                    <label class="field-label">Department</label>
+                    <input type="text" id="admin-new-dept" class="input-ctrl" style="width: 100%;" value="SecOps" required />
+                  </div>
+                </div>
+                <button type="submit" id="admin-add-user-submit" class="btn btn-primary btn-xs">
+                  + Add User to CloudGuardDB
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Interactive SQLite Schema & Table Explorer -->
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">CloudGuardDB Relational Schema &amp; Table Explorer</div>
+                <div class="panel-subtitle">Normalized SQLite-compatible persistence in <span class="mono">localStorage['CLOUDGUARD_CSPM_DB_V2']</span></div>
+              </div>
+              <button type="button" class="btn btn-danger btn-xs" onclick="resetDemoDatabase()">
+                Reset Demo Database
+              </button>
+            </div>
+
+            <div style="padding: 12px 16px; border-bottom: 1px solid var(--border-1px); display: flex; gap: 6px; flex-wrap: wrap;" id="db-table-selector-bar"></div>
+
+            <div style="padding: 10px 16px; background: #0B0F1A; border-bottom: 1px solid var(--border-1px); font-family: var(--font-mono); font-size: 11px; color: #7DD3FC;" id="db-ddl-display"></div>
+
+            <div class="table-scroll" style="max-height: 360px;">
+              <table class="soc-table" id="db-explorer-table"></table>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       3. SLIDE-OVER FINDING DETAIL & REMEDIATION DRAWER
+       ======================================================================== -->
+  <div id="finding-drawer-mask" class="drawer-mask hidden" onclick="closeFindingDrawer(event)">
+    <div class="drawer-sheet" onclick="event.stopPropagation()">
+      <div class="drawer-header">
+        <div>
+          <div style="display: flex; align-items: center; gap: 7px; margin-bottom: 5px;">
+            <span id="drw-rule-id" class="badge badge-blue mono">RULE-001</span>
+            <span id="drw-sev-badge" class="badge badge-critical">CRITICAL</span>
+            <span id="drw-status-badge" class="badge badge-open">OPEN</span>
+            <span id="drw-cis-badge" class="badge badge-neutral mono">CIS 2.1.5</span>
+          </div>
+          <h3 id="drw-title" style="font-size: 15px; font-weight: 700; color: #FFFFFF;">Rule Title</h3>
+          <div class="mono" id="drw-arn" style="font-size: 11px; color: var(--text-secondary); margin-top: 3px;">arn:aws:...</div>
+        </div>
+        <button type="button" class="btn btn-secondary btn-xs" onclick="closeFindingDrawer()">✕ Close</button>
+      </div>
+
+      <div class="drawer-body">
+        <!-- Metadata Strip -->
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: var(--bg-input); border: 1px solid var(--border-1px); border-radius: 8px; padding: 10px 12px;">
+          <div>
+            <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">AWS Account</div>
+            <div class="mono" id="drw-account" style="font-size: 11.5px; color: #F1F5F9; margin-top: 2px;">prod-core</div>
+          </div>
+          <div>
+            <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Region &amp; Owner</div>
+            <div id="drw-region-owner" style="font-size: 11.5px; color: #F1F5F9; margin-top: 2px;">ap-south-1 • Platform</div>
+          </div>
+          <div>
+            <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Detected At</div>
+            <div class="mono" id="drw-detected" style="font-size: 11.5px; color: #F1F5F9; margin-top: 2px;">--</div>
+          </div>
+        </div>
+
+        <!-- 1) Root Cause & Impact Analysis -->
+        <div>
+          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); margin-bottom: 5px;">
+            1. Root Cause &amp; Security Impact Analysis
+          </div>
+          <p id="drw-description" style="font-size: 12.5px; color: #CBD5E1; line-height: 1.55; background: var(--bg-panel-elevated); border: 1px solid var(--border-1px); border-radius: 8px; padding: 11px 13px;"></p>
+        </div>
+
+        <!-- 2) Live Raw Resource JSON Configuration Inspector (with Misconfigured Line Highlighted) -->
+        <div>
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px;">
+            <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary);">
+              2. Live Resource JSON Inspector (Boto3 Snapshot)
+            </span>
+            <span id="drw-json-legend" style="font-size: 11px; color: #FCA5A5;">Highlighted line indicates failing key-value pair</span>
+          </div>
+          <div class="json-inspector-box">
+            <div class="json-inspector-bar">
+              <span id="drw-resource-type">AWS::S3::Bucket</span>
+              <button type="button" class="btn btn-secondary btn-xs" style="padding: 2px 7px;" onclick="copyDrawerJson()">Copy JSON</button>
+            </div>
+            <div class="json-lines" id="drw-json-lines"></div>
+          </div>
+        </div>
+
+        <!-- 3) Copyable AWS CLI Remediation Command & Terraform HCL Patch -->
+        <div>
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+            <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary);">
+              3. Remediation Code Playbook
+            </span>
+            <div style="display: flex; gap: 6px;">
+              <button type="button" id="drw-tab-cli" class="btn btn-primary btn-xs" onclick="switchDrawerCodeMode('cli')">AWS CLI v2</button>
+              <button type="button" id="drw-tab-tf" class="btn btn-secondary btn-xs" onclick="switchDrawerCodeMode('tf')">Terraform HCL</button>
+            </div>
+          </div>
+          <div class="code-snippet-box">
+            <div class="json-inspector-bar">
+              <span id="drw-code-header">bash — AWS CLI Remediation Command</span>
+              <button type="button" class="btn btn-secondary btn-xs" style="padding: 2px 7px;" onclick="copyDrawerCode()">Copy Snippet</button>
+            </div>
+            <pre id="drw-code-pre" class="code-snippet-pre"></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="drawer-footer">
+        <div id="drw-rbac-hint" style="font-size: 11.5px; color: var(--text-secondary);">
+          Patches resource JSON in <span class="mono">CloudGuardDB</span> &amp; logs audit event.
+        </div>
+        <button type="button" id="drw-remediate-btn" class="btn btn-emerald" onclick="executeAutomatedRemediation()">
+          Execute Automated Remediation
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       4. ASSET RAW CONFIG JSON MODAL
+       ======================================================================== -->
+  <div id="asset-config-modal" class="modal-mask hidden" onclick="closeAssetConfigModal(event)">
+    <div class="modal-dialog" onclick="event.stopPropagation()">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title mono" id="acm-title">Asset Config</div>
+          <div class="panel-subtitle mono" id="acm-arn">arn:aws:...</div>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn btn-secondary btn-xs" onclick="copyAssetModalJson()">Copy JSON</button>
+          <button type="button" class="btn btn-secondary btn-xs" onclick="closeAssetConfigModal()">✕ Close</button>
+        </div>
+      </div>
+      <div style="padding: 16px;">
+        <pre id="acm-pre" class="code-snippet-pre" style="background: #070A12; border: 1px solid var(--border-1px); border-radius: 8px; max-height: 440px;"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       5. PRINTABLE EXECUTIVE AUDIT REPORT MODAL (PDF)
+       ======================================================================== -->
+  <div id="pdf-report-modal" class="modal-mask hidden" onclick="closePrintablePdfModal(event)">
+    <div id="pdf-modal-dialog" class="modal-dialog" style="max-width: 920px;" onclick="event.stopPropagation()">
+      <div class="panel-header no-print">
+        <div>
+          <div class="panel-title">Executive Cloud Security Compliance Audit Report</div>
+          <div class="panel-subtitle">Formatted for PDF export via browser print dialog</div>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn btn-primary btn-xs" onclick="window.print()">Print / Save PDF</button>
+          <button type="button" class="btn btn-secondary btn-xs" onclick="closePrintablePdfModal()">✕ Close</button>
+        </div>
+      </div>
+      <div id="pdf-sheet-body" class="pdf-sheet"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Stack -->
+  <div id="toast-stack"></div>
+
+  <!-- ========================================================================
+       JAVASCRIPT ENGINE: CloudGuardDB + 14-Rule Evaluator + Remediation Engine
+       ======================================================================== -->
+  <script>
+    "use strict";
+
+    const DB_KEY = "CLOUDGUARD_CSPM_DB_V2";
+    const SESSION_KEY = "CLOUDGUARD_CSPM_SESSION_V2";
+
+    /* ========================================================================
+       1. RELATIONAL DATABASE SEED (7 NORMALIZED TABLES)
+       ======================================================================== */
+    const SEED_DATABASE = {
+      roles: [
+        {
+          role_id: "ROLE-ADMIN",
+          role_name: "Security Admin",
+          can_scan: true,
+          can_remediate: true,
+          can_edit_rules: true,
+          can_manage_users: true,
+          can_export: true
+        },
+        {
+          role_id: "ROLE-AUDITOR",
+          role_name: "Cloud Auditor",
+          can_scan: false,
+          can_remediate: false,
+          can_edit_rules: false,
+          can_manage_users: false,
+          can_export: true
+        },
+        {
+          role_id: "ROLE-DEVOPS",
+          role_name: "DevOps Engineer",
+          can_scan: true,
+          can_remediate: true,
+          can_edit_rules: false,
+          can_manage_users: false,
+          can_export: true
+        }
+      ],
+      users: [
+        {
+          user_id: "USR-101",
+          full_name: "Rohan Kulkarni",
+          email: "admin@cloudguard.io",
+          password_hash: "Admin@2026",
+          role_id: "ROLE-ADMIN",
+          department: "Cloud Security Architecture",
+          last_login: "2026-12-11T17:40:00Z"
+        },
+        {
+          user_id: "USR-102",
+          full_name: "Meera Krishnan",
+          email: "auditor@cloudguard.io",
+          password_hash: "Auditor@2026",
+          role_id: "ROLE-AUDITOR",
+          department: "Enterprise GRC & Audit",
+          last_login: "2026-12-11T15:12:00Z"
+        },
+        {
+          user_id: "USR-103",
+          full_name: "Devansh Verma",
+          email: "devops@cloudguard.io",
+          password_hash: "Devops@2026",
+          role_id: "ROLE-DEVOPS",
+          department: "Cloud Infrastructure SRE",
+          last_login: "2026-12-11T16:28:00Z"
+        }
+      ],
+      cloud_assets: [
+        // 6 S3 Storage Assets
+        {
+          asset_id: "AST-S3-01",
+          arn: "arn:aws:s3:::prod-pii-customer-documents",
+          resource_name: "prod-pii-customer-documents",
+          service: "Amazon S3",
+          category: "S3",
+          account_id: "prod-core-849201948210",
+          region: "ap-south-1",
+          owner_team: "Identity & Onboarding",
+          raw_config_json: {
+            BucketName: "prod-pii-customer-documents",
+            PublicAccessBlockConfiguration: {
+              BlockPublicAcls: false,
+              IgnorePublicAcls: false,
+              BlockPublicPolicy: true,
+              RestrictPublicBuckets: true
+            },
+            ServerSideEncryption: "aws:kms",
+            Versioning: "Enabled",
+            ServerAccessLogging: true,
+            EnforceHttpsTransport: true
+          },
+          last_scanned: "2026-12-11T18:00:00Z"
+        },
+        {
+          asset_id: "AST-S3-02",
+          arn: "arn:aws:s3:::prod-finops-settlement-exports",
+          resource_name: "prod-finops-settlement-exports",
+          service: "Amazon S3",
+          category: "S3",
+          account_id: "prod-core-849201948210",
+          region: "us-east-1",
+          owner_team: "Payments & Ledger",
+          raw_config_json: {
+            BucketName: "prod-finops-settlement-exports",
+            PublicAccessBlockConfiguration: {
+              BlockPublicAcls: true,
+              IgnorePublicAcls: true,
+              BlockPublicPolicy: true,
+              RestrictPublicBuckets: true
+            },
+            ServerSideEncryption: "NONE",
+            Versioning: "Enabled",
+            ServerAccessLogging: true,
+            EnforceHttpsTransport: true
+          },
+          last_scanned: "2026-12-11T18:00:00Z"
+        },
+        {
+          asset_id: "AST-S3-03",
+          arn: "arn:aws:s3:::prod-iac-terraform-state-lock",
+          resource_name: "prod-iac-terraform-state-lock",
+          service: "Amazon S3",
+          category: "S3",
+          account_id: "prod-core-849201948210",
+          region: "ap-south-1",
+          owner_team: "Platform SRE",
+          raw_config_json: {
+            BucketName: "prod-iac-terraform-state-lock",
+            PublicAccessBlockConfiguration: {
+              BlockPublicAcls: true,
+              IgnorePublicAcls: true,
+              BlockPublicPolicy: true,
+              RestrictPublicBuckets: true
+            },
+            ServerSideEncryption: "aws:kms",
+            Versioning: "Suspended",
+            ServerAccessLogging: true,
+            EnforceHttpsTransport: true
+          },
+          last_scanned: "2026-12-11T18:00:00Z"
+        },
+        {
+          asset_id: "AST-S3-04",
+          arn: "arn:aws:s3:::staging-cloudtrail-audit-sink",
+          resource_name: "staging-cloudtrail-audit-sink",
+          service: "Amazon S3",
+          category: "S3",
+          account_id: "staging-sec-391048291044",
+          region: "us-east-1",
+          owner_team: "SecOps Engineering",
+          raw_config_json: {
+            BucketName: "staging-cloudtrail-audit-sink",
+            PublicAccessBlockConfiguration: {
+              BlockPublicAcls: true,
+              IgnorePublicAcls: true,
+              BlockPublicPolicy: true,
+              RestrictPublicBuckets: true
+            },
+            ServerSideEncryption: "AES256",
+            Versioning: "Enabled",
+            ServerAccessLogging: false,
+            EnforceHttpsTransport: true
+          },
+          last_scanned: "2026-12-11T18:00:00Z"
+        },
+        {
+          asset_id: "AST-S3-05",
+          arn: "arn:aws:s3:::staging-partner-webhook-dropzone",
+          resource_name: "staging-partner-webhook-dropzone",
+          service: "Amazon S3",
+          category: "S3",
+          account_id: "staging-sec-391048291044",
+          region: "ap-south-1",
+          owner_team: "API Gateway Team",
+          raw_config_json: {
+            BucketName: "staging-partner-webhook-dropzone",
+            PublicAccessBlockConfiguration: {
+              BlockPublicAcls: true,
+              IgnorePublicAcls: true,
+              BlockPublicPolicy: true,
+              RestrictPublicBuckets: true
+            },
+            ServerSideEncryption: "AES256",
+            Versioning: "Enabled",
+            ServerAccessLogging: true,
+            EnforceHttpsTransport: false
+          },
+          last_scanned: "2026-12-11T18:00:00Z"
+        },
+        {
+          asset_id: "AST-S3-06",
+          arn: "arn:aws:s3:::prod-ml-embeddings-vault",
+          resource_name: "prod-ml-embeddings-vault",
+          service: "Amazon S3",
+          category: "S3",
+          account_id: "prod-core-849201948210",
+          region: "ap-south-1",
+          owner_team: "AI Core Platform",
+          raw_config_json: {
+            BucketName: "prod-ml-embeddings-vault",
+            PublicAccessBlockConfiguration: {
+              BlockPublicAcls: true,
+              IgnorePublicAcls: true,
+              BlockPublicPolicy: true,
+              RestrictPublicBuckets: true
+            },
+            ServerSideEncryption: "aws:kms",
+            Versioning: "Enabled",
+            ServerAccessLogging: true,
+            EnforceHttpsTransport: true
+          },
+          last_scanned: "2026-12-11T18:00:00Z"
+        },
+
+        // 5 IAM Identity & Access Assets
+        {
+          asset_id: "AST-IAM-01",
+          arn: "arn:aws:iam::849201948210:root",
+          resource_name: "aws-org-root-principal",
+          service: "AWS IAM",
+          category: "IAM",
+          account_id: "prod-core-849201948210",
+          region: "global",
+          owner_team: "Cloud Governance",
+          raw_config_json: {
+            Principal: "arn:aws:iam::849201948210:root",
+            AccountMFAEnabled: false,
+            RootAccessKeysActive: 0
+          },
+          last_scanned: "2026-12-11T18:00:00Z"
+        },
+        {
+          asset_id: "AST-IAM-02",
+          arn: "arn:aws:iam::849201948210:policy/github-actions-deploy-admin",
+          resource_name: "github-actions-deploy-admin",
+          service: "AWS IAM",
+          category: "IAM",
+          account_id: "prod-core-849201948210",
+          region: "global",
+          owner_team: "Release Engineering",
+          raw_config_json: {
+            PolicyName: "github-actions-deploy-admin",
+            Effect: "Allow",
+            Action: "*",
+            Resource: "*"
+          },
+          last_scanned: "2026-12-11T18:00:00Z"
+        },
+        {
+          asset_id: "AST-IAM-03",
+          arn: "arn:aws:iam::849201948210:user/svc-legacy-etl-worker",
+          resource_name: "svc-legacy-etl-worker",
+          service: "AWS IAM",
+          category: "IAM",
+          account_id: "prod-core-849201948210",
+          region: "global",
+          owner_team: "Data Warehouse",
+          raw_config_json: {
+            UserName: "svc-legacy-etl-worker",
+            AccessKeyId: "AKIA49201948210ETL99",
+            AccessKeyStatus: "Active",
+            AccessKeyAgeDays: 196,
+            ConsoleLastUsedDaysAgo: 12
+          },
+          last_scanned: "2026-12-11T18:00:00Z"
+        },
+        {
+          asset_id: "AST-IAM-04",
+          arn: "arn:aws:iam::391048291044:account-password-policy",
+          resource_name: "staging-account-password-policy",
+          service: "AWS IAM",
+          category: "IAM",
+          account_id: "staging-sec-391048291044",
+          region: "global",
+          owner_team: "SecOps Engineering",
+          raw_config_json: {
+            MinimumPasswordLength: 8,
+            RequireSymbols: false,
+            RequireNumbers: true,
+            MaxPasswordAgeDays: 180
+          },
+          last_scanned: "2026-12-11T18:00:00Z"
+        },
+        {
+          asset_id: "AST-IAM-05",
+          arn: "arn:aws:iam::391048291044:user/contractor-temp-ops",
+          resource_name: "contractor-temp-ops",
+          service: "AWS IAM",
+          category: "IAM",
+          account_id: "staging-sec-391048291044",
+          region: "global",
+          owner_team: "IT Access Control",
+          raw_config_json: {
+            UserName: "contractor-temp-ops",
+            ConsoleAccessEnabled: true,
+            ConsoleLastUsedDaysAgo: 74,
+            AccessKeyAgeDays: 20
+          },
+          last_scanned: "2026-12-11T18:00:00Z"
+        },
+
+        // 5 Network & Perimeter Assets
+        {
+          asset_id: "AST-NET-01",
+          arn: "arn:aws:ec2:ap-south-1:849201948210:security-group/sg-0a91f8b3c2d4e5501",
+          resource_name: "prod-ssh-bastion-sg",
+          service: "Amazon VPC",
+          category: "Network",
+          account_id: "prod-core-849201948210",
+          region: "ap-south-1",
+          owner_team: "Core Networking",
+          raw_config_json: {
+            GroupId: "sg-0a91f8b3c2d4e5501",
+            IngressTcp22Cidr: "0.0.0.0/0",
+            IngressTcp5432Cidr: "10.10.0.0/16",
+            EgressCidr: "0.0.0.0/0"
+          },
+          last_scanned: "2026-12-11T18:00:00Z"
+        },
+        {
+          asset_id: "AST-NET-02",
+          arn: "arn:aws:ec2:us-east-1:849201948210:security-group/sg-0b72c4d9e8f1a3302",
+          resource_name: "prod-aurora-postgres-db-sg",
+          service: "Amazon VPC",
+          category: "Network",
+          account_id: "prod-core-849201948210",
+          region: "us-east-1",
+          owner_team: "Database Reliability",
+          raw_config_json: {
+            GroupId: "sg-0b72c4d9e8f1a3302",
+            IngressTcp22Cidr: "10.10.0.0/16",
+            IngressTcp5432Cidr: "0.0.0.0/0",
+            Description: "Aurora PostgreSQL cluster SG"
+          },
+          last_scanned: "2026-12-11T18:00:00Z"
+        },
+        {
+          asset_id: "AST-NET-03",
+          arn: "arn:aws:ec2:ap-south-1:849201948210:vpc/vpc-0d55e9a2b4c8f7704",
+          resource_name: "prod-primary-workload-vpc",
+          service: "Amazon VPC",
+          category: "Network",
+          account_id: "prod-core-849201948210",
+          region: "ap-south-1",
+          owner_team: "Core Networking",
+          raw_config_json: {
+            VpcId: "vpc-0d55e9a2b4c8f7704",
+            CidrBlock: "10.10.0.0/16",
+            FlowLogsEnabled: false,
+            FlowLogDestination: "NONE"
+          },
+          last_scanned: "2026-12-11T18:00:00Z"
+        },
+        {
+          asset_id: "AST-NET-04",
+          arn: "arn:aws:ec2:us-east-1:391048291044:subnet/subnet-0c84d2e1f9a7b6603",
+          resource_name: "staging-backend-app-subnet-1a",
+          service: "Amazon VPC",
+          category: "Network",
+          account_id: "staging-sec-391048291044",
+          region: "us-east-1",
+          owner_team: "Core Networking",
+          raw_config_json: {
+            SubnetId: "subnet-0c84d2e1f9a7b6603",
+            Tier: "Backend",
+            CidrBlock: "10.20.12.0/24",
+            MapPublicIpOnLaunch: true
+          },
+          last_scanned: "2026-12-11T18:00:00Z"
+        },
+        {
+          asset_id: "AST-NET-05",
+          arn: "arn:aws:ec2:ap-south-1:849201948210:security-group/sg-0e99a1b2c3d4e8805",
+          resource_name: "prod-internal-envoy-mesh-sg",
+          service: "Amazon VPC",
+          category: "Network",
+          account_id: "prod-core-849201948210",
+          region: "ap-south-1",
+          owner_team: "Service Mesh Team",
+          raw_config_json: {
+            GroupId: "sg-0e99a1b2c3d4e8805",
+            IngressTcp22Cidr: "10.10.0.0/16",
+            IngressTcp5432Cidr: "10.10.0.0/16",
+            IngressTcp443Cidr: "10.10.0.0/16"
+          },
+          last_scanned: "2026-12-11T18:00:00Z"
+        }
+      ],
+      security_rules: [
+        // 5 S3 Rules
+        {
+          rule_id: "S3-001",
+          category: "S3",
+          title: "S3 Block Public Access Disabled",
+          severity: "Critical",
+          weight: 25,
+          cis_control: "CIS 2.1.5",
+          enabled: true,
+          description: "PublicAccessBlockConfiguration has BlockPublicAcls or IgnorePublicAcls set to false, exposing bucket objects to anonymous internet enumeration.",
+          remediation_cli: "aws s3api put-public-access-block \\\n  --bucket {{RESOURCE_NAME}} \\\n  --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true",
+          remediation_tf: "resource \"aws_s3_bucket_public_access_block\" \"lockdown\" {\n  bucket                  = \"{{RESOURCE_NAME}}\"\n  block_public_acls       = true\n  ignore_public_acls      = true\n  block_public_policy     = true\n  restrict_public_buckets = true\n}"
+        },
+        {
+          rule_id: "S3-002",
+          category: "S3",
+          title: "Server-Side Encryption (SSE-KMS/AES256) Not Enforced",
+          severity: "High",
+          weight: 15,
+          cis_control: "CIS 2.1.1",
+          enabled: true,
+          description: "Default bucket encryption is set to NONE. Unencrypted objects stored at rest violate data confidentiality mandates.",
+          remediation_cli: "aws s3api put-bucket-encryption \\\n  --bucket {{RESOURCE_NAME}} \\\n  --server-side-encryption-configuration '{\"Rules\":[{\"ApplyServerSideEncryptionByDefault\":{\"SSEAlgorithm\":\"aws:kms\"}}]}'",
+          remediation_tf: "resource \"aws_s3_bucket_server_side_encryption_configuration\" \"kms\" {\n  bucket = \"{{RESOURCE_NAME}}\"\n  rule {\n    apply_server_side_encryption_by_default {\n      sse_algorithm = \"aws:kms\"\n    }\n  }\n}"
+        },
+        {
+          rule_id: "S3-003",
+          category: "S3",
+          title: "S3 Bucket Versioning Disabled on Production Bucket",
+          severity: "Medium",
+          weight: 8,
+          cis_control: "CIS 2.1.3",
+          enabled: true,
+          description: "Object versioning is suspended or disabled, preventing point-in-time recovery from accidental deletion or ransomware encryption.",
+          remediation_cli: "aws s3api put-bucket-versioning \\\n  --bucket {{RESOURCE_NAME}} \\\n  --versioning-configuration Status=Enabled",
+          remediation_tf: "resource \"aws_s3_bucket_versioning\" \"enabled\" {\n  bucket = \"{{RESOURCE_NAME}}\"\n  versioning_configuration {\n    status = \"Enabled\"\n  }\n}"
+        },
+        {
+          rule_id: "S3-004",
+          category: "S3",
+          title: "S3 Server Access Logging Disabled",
+          severity: "Medium",
+          weight: 8,
+          cis_control: "CIS 3.6",
+          enabled: true,
+          description: "Server access logging is disabled on this bucket, eliminating HTTP request telemetry required for incident forensics.",
+          remediation_cli: "aws s3api put-bucket-logging \\\n  --bucket {{RESOURCE_NAME}} \\\n  --bucket-logging-status '{\"LoggingEnabled\":{\"TargetBucket\":\"org-central-s3-access-logs\",\"TargetPrefix\":\"{{RESOURCE_NAME}}/\"}}'",
+          remediation_tf: "resource \"aws_s3_bucket_logging\" \"audit\" {\n  bucket        = \"{{RESOURCE_NAME}}\"\n  target_bucket = \"org-central-s3-access-logs\"\n  target_prefix = \"{{RESOURCE_NAME}}/\"\n}"
+        },
+        {
+          rule_id: "S3-005",
+          category: "S3",
+          title: "Bucket Policy Allows Non-HTTPS (aws:SecureTransport=false) Traffic",
+          severity: "High",
+          weight: 15,
+          cis_control: "CIS 2.1.2",
+          enabled: true,
+          description: "The bucket policy does not explicitly deny plaintext HTTP requests (aws:SecureTransport=false), risking credential and payload interception in transit.",
+          remediation_cli: "aws s3api put-bucket-policy \\\n  --bucket {{RESOURCE_NAME}} \\\n  --policy '{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"DenyInsecureTransport\",\"Effect\":\"Deny\",\"Principal\":\"*\",\"Action\":\"s3:*\",\"Resource\":[\"arn:aws:s3:::{{RESOURCE_NAME}}\",\"arn:aws:s3:::{{RESOURCE_NAME}}/*\"],\"Condition\":{\"Bool\":{\"aws:SecureTransport\":\"false\"}}}]}'",
+          remediation_tf: "resource \"aws_s3_bucket_policy\" \"enforce_tls\" {\n  bucket = \"{{RESOURCE_NAME}}\"\n  policy = jsonencode({\n    Version = \"2012-10-17\"\n    Statement = [{\n      Sid       = \"DenyInsecureTransport\"\n      Effect    = \"Deny\"\n      Principal = \"*\"\n      Action    = \"s3:*\"\n      Resource  = [\"arn:aws:s3:::{{RESOURCE_NAME}}\", \"arn:aws:s3:::{{RESOURCE_NAME}}/*\"]\n      Condition = { Bool = { \"aws:SecureTransport\" = \"false\" } }\n    }]\n  })\n}"
+        },
+
+        // 5 IAM Rules
+        {
+          rule_id: "IAM-001",
+          category: "IAM",
+          title: "AWS Root Account Hardware/Virtual MFA Disabled",
+          severity: "Critical",
+          weight: 25,
+          cis_control: "CIS 1.5",
+          enabled: true,
+          description: "The AWS root account principal does not have MFA enabled (AccountMFAEnabled=false), exposing full organization control to password compromise.",
+          remediation_cli: "aws iam enable-mfa-device \\\n  --user-name root \\\n  --serial-number arn:aws:iam::849201948210:mfa/root-yubikey-primary \\\n  --authentication-code1 391042 --authentication-code2 884129",
+          remediation_tf: "# Bind hardware FIDO2/TOTP MFA token to root principal and verify via:\n# data \"aws_iam_account_summary\" \"current\" { }\n# assert summary_map[\"AccountMFAEnabled\"] == 1"
+        },
+        {
+          rule_id: "IAM-002",
+          category: "IAM",
+          title: "IAM Policy Grants Wildcard Admin Privileges (\"Action\":\"*\", \"Resource\":\"*\")",
+          severity: "Critical",
+          weight: 25,
+          cis_control: "CIS 1.16",
+          enabled: true,
+          description: "Identity policy grants unrestricted '*' actions across '*' resources, violating least privilege and enabling full account takeover if CI/CD tokens leak.",
+          remediation_cli: "aws iam create-policy-version \\\n  --policy-arn {{ARN}} \\\n  --policy-document '{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":[\"s3:PutObject\",\"ecs:UpdateService\"],\"Resource\":\"arn:aws:s3:::prod-ml-embeddings-vault/*\"}]}' \\\n  --set-as-default",
+          remediation_tf: "resource \"aws_iam_policy\" \"scoped_ci_policy\" {\n  name = \"{{RESOURCE_NAME}}\"\n  policy = jsonencode({\n    Version = \"2012-10-17\"\n    Statement = [{\n      Effect   = \"Allow\"\n      Action   = [\"s3:PutObject\", \"ecs:UpdateService\"]\n      Resource = \"arn:aws:s3:::prod-ml-embeddings-vault/*\"\n    }]\n  })\n}"
+        },
+        {
+          rule_id: "IAM-003",
+          category: "IAM",
+          title: "Active IAM Access Key Not Rotated in Over 90 Days",
+          severity: "High",
+          weight: 15,
+          cis_control: "CIS 1.14",
+          enabled: true,
+          description: "Static IAM access key has remained active for > 90 days without rotation, increasing exposure from historical build logs or developer workstations.",
+          remediation_cli: "aws iam create-access-key --user-name {{RESOURCE_NAME}} && \\\naws iam update-access-key --user-name {{RESOURCE_NAME}} --access-key-id AKIA49201948210ETL99 --status Inactive",
+          remediation_tf: "# Rotate static IAM user key or migrate workload to IAM Roles Anywhere / IRSA:\nresource \"aws_iam_access_key\" \"rotated_key\" {\n  user   = \"{{RESOURCE_NAME}}\"\n  status = \"Active\"\n}"
+        },
+        {
+          rule_id: "IAM-004",
+          category: "IAM",
+          title: "Account Password Policy Lacks 14-Char Minimum & Symbol Complexity",
+          severity: "High",
+          weight: 15,
+          cis_control: "CIS 1.8",
+          enabled: true,
+          description: "Account password policy enforces fewer than 14 characters or omits symbol complexity requirements, weakening resilience against brute-force attacks.",
+          remediation_cli: "aws iam update-account-password-policy \\\n  --minimum-password-length 14 \\\n  --require-symbols --require-numbers --require-uppercase-characters --require-lowercase-characters \\\n  --max-password-age 90",
+          remediation_tf: "resource \"aws_iam_account_password_policy\" \"cis_compliant\" {\n  minimum_password_length        = 14\n  require_symbols                = true\n  require_numbers                = true\n  require_uppercase_characters   = true\n  require_lowercase_characters   = true\n  max_password_age               = 90\n}"
+        },
+        {
+          rule_id: "IAM-005",
+          category: "IAM",
+          title: "Dormant IAM User Console Access Unused > 45 Days",
+          severity: "Medium",
+          weight: 8,
+          cis_control: "CIS 1.12",
+          enabled: true,
+          description: "IAM user retains active AWS Management Console password login despite zero console activity for over 45 days.",
+          remediation_cli: "aws iam delete-login-profile --user-name {{RESOURCE_NAME}}",
+          remediation_tf: "# Remove unused console login profile for dormant IAM user {{RESOURCE_NAME}}\n# Run: aws iam delete-login-profile --user-name {{RESOURCE_NAME}}"
+        },
+
+        // 4 Network & Perimeter Rules
+        {
+          rule_id: "NET-001",
+          category: "Network",
+          title: "Security Group Allows Unrestricted SSH (TCP/22) from 0.0.0.0/0",
+          severity: "Critical",
+          weight: 25,
+          cis_control: "CIS 5.2",
+          enabled: true,
+          description: "Ingress rule permits TCP port 22 from 0.0.0.0/0, exposing EC2 instances directly to internet SSH credential stuffing and exploit scanners.",
+          remediation_cli: "aws ec2 revoke-security-group-ingress --group-id sg-0a91f8b3c2d4e5501 --protocol tcp --port 22 --cidr 0.0.0.0/0 && \\\naws ec2 authorize-security-group-ingress --group-id sg-0a91f8b3c2d4e5501 --protocol tcp --port 22 --cidr 10.10.0.0/16",
+          remediation_tf: "resource \"aws_vpc_security_group_ingress_rule\" \"ssh_corp_only\" {\n  security_group_id = \"sg-0a91f8b3c2d4e5501\"\n  cidr_ipv4         = \"10.10.0.0/16\"\n  from_port         = 22\n  ip_protocol       = \"tcp\"\n  to_port           = 22\n}"
+        },
+        {
+          rule_id: "NET-002",
+          category: "Network",
+          title: "Security Group Exposes Database Port (TCP/5432) or RDP (TCP/3389) to 0.0.0.0/0",
+          severity: "High",
+          weight: 15,
+          cis_control: "CIS 5.3",
+          enabled: true,
+          description: "Database listener port TCP/5432 is reachable from 0.0.0.0/0, creating a severe data exfiltration and credential brute-force vector.",
+          remediation_cli: "aws ec2 revoke-security-group-ingress --group-id sg-0b72c4d9e8f1a3302 --protocol tcp --port 5432 --cidr 0.0.0.0/0 && \\\naws ec2 authorize-security-group-ingress --group-id sg-0b72c4d9e8f1a3302 --protocol tcp --port 5432 --cidr 10.10.0.0/16",
+          remediation_tf: "resource \"aws_vpc_security_group_ingress_rule\" \"postgres_vpc_only\" {\n  security_group_id = \"sg-0b72c4d9e8f1a3302\"\n  cidr_ipv4         = \"10.10.0.0/16\"\n  from_port         = 5432\n  ip_protocol       = \"tcp\"\n  to_port           = 5432\n}"
+        },
+        {
+          rule_id: "NET-003",
+          category: "Network",
+          title: "Production VPC Flow Logs Disabled",
+          severity: "Medium",
+          weight: 8,
+          cis_control: "CIS 3.9",
+          enabled: true,
+          description: "VPC Flow Logs are disabled on the production VPC, preventing capture of IP traffic metadata across network interfaces.",
+          remediation_cli: "aws ec2 create-flow-logs \\\n  --resource-type VPC --resource-ids vpc-0d55e9a2b4c8f7704 \\\n  --traffic-type ALL --log-destination-type cloud-watch-logs \\\n  --log-group-name /aws/vpc/prod-flow-logs",
+          remediation_tf: "resource \"aws_flow_log\" \"prod_vpc_logs\" {\n  vpc_id          = \"vpc-0d55e9a2b4c8f7704\"\n  traffic_type    = \"ALL\"\n  log_destination = aws_cloudwatch_log_group.vpc_flow.arn\n}"
+        },
+        {
+          rule_id: "NET-004",
+          category: "Network",
+          title: "Public Subnet Auto-Assigns Public IPv4 (MapPublicIpOnLaunch=true) to Backend Tier",
+          severity: "High",
+          weight: 15,
+          cis_control: "CIS 5.1",
+          enabled: true,
+          description: "Backend application subnet automatically assigns public IPv4 addresses on instance launch, violating private tier isolation.",
+          remediation_cli: "aws ec2 modify-subnet-attribute \\\n  --subnet-id subnet-0c84d2e1f9a7b6603 \\\n  --no-map-public-ip-on-launch",
+          remediation_tf: "resource \"aws_subnet\" \"backend_private\" {\n  vpc_id                  = \"vpc-0d55e9a2b4c8f7704\"\n  cidr_block              = \"10.20.12.0/24\"\n  map_public_ip_on_launch = false\n}"
+        }
+      ],
+      scan_findings: [],
+      scan_history: [
+        {
+          scan_id: "SCN-401",
+          timestamp: "2026-12-01T08:00:00Z",
+          posture_score: 18,
+          critical_count: 4,
+          high_count: 6,
+          medium_count: 4,
+          low_count: 0,
+          triggered_by: "Scheduled Collector"
+        },
+        {
+          scan_id: "SCN-402",
+          timestamp: "2026-12-04T10:30:00Z",
+          posture_score: 21,
+          critical_count: 4,
+          high_count: 5,
+          medium_count: 4,
+          low_count: 0,
+          triggered_by: "Devansh Verma"
+        },
+        {
+          scan_id: "SCN-403",
+          timestamp: "2026-12-07T14:15:00Z",
+          posture_score: 24,
+          critical_count: 3,
+          high_count: 6,
+          medium_count: 4,
+          low_count: 0,
+          triggered_by: "Rohan Kulkarni"
+        },
+        {
+          scan_id: "SCN-404",
+          timestamp: "2026-12-09T11:45:00Z",
+          posture_score: 19,
+          critical_count: 4,
+          high_count: 6,
+          medium_count: 4,
+          low_count: 0,
+          triggered_by: "Scheduled Collector"
+        }
+      ],
+      audit_logs: [
+        {
+          log_id: "AUD-9001",
+          timestamp: "2026-12-11T17:35:00Z",
+          actor_email: "system@cloudguard.io",
+          actor_role: "Collector",
+          action: "BOTO3_SYNC",
+          target_id: "org-9948210482",
+          details: "Ingested 16 AWS resource configuration snapshots across 2 accounts."
+        }
+      ]
+    };
+
+    let CloudGuardDB = null;
+    let activeUser = null;
+    let activeRole = null;
+    let activeDrawerFindingId = null;
+    let drawerCodeMode = "cli";
+    let activeDbTable = "scan_findings";
+
+    /* ========================================================================
+       2. PERSISTENCE & AUDIT TRAIL HELPERS
+       ======================================================================== */
+    function loadDatabase() {
+      try {
+        const raw = localStorage.getItem(DB_KEY);
+        if (raw) {
+          CloudGuardDB = JSON.parse(raw);
+          if (!CloudGuardDB.scan_findings || CloudGuardDB.scan_findings.length === 0) {
+            evaluateAllRules("Initial Baseline Scan", "system@cloudguard.io", "System", true);
+          }
+          return;
+        }
+      } catch (e) {
+        console.warn("Re-initializing CloudGuardDB:", e);
+      }
+      CloudGuardDB = JSON.parse(JSON.stringify(SEED_DATABASE));
+      evaluateAllRules("Initial Baseline Scan", "system@cloudguard.io", "System", true);
+    }
+
+    function persistDatabase() {
+      try {
+        localStorage.setItem(DB_KEY, JSON.stringify(CloudGuardDB));
+      } catch (e) {
+        console.error("Failed to write CloudGuardDB:", e);
+      }
+    }
+
+    function appendAuditLog(action, targetId, details) {
+      const idNum = 9000 + CloudGuardDB.audit_logs.length + 1;
+      CloudGuardDB.audit_logs.unshift({
+        log_id: `AUD-${idNum}`,
+        timestamp: new Date().toISOString(),
+        actor_email: activeUser ? activeUser.email : "system@cloudguard.io",
+        actor_role: activeRole ? activeRole.role_name : "System",
+        action,
+        target_id: targetId,
+        details
+      });
+    }
+
+    function resetDemoDatabase() {
+      CloudGuardDB = JSON.parse(JSON.stringify(SEED_DATABASE));
+      evaluateAllRules("Database Reset Baseline", activeUser ? activeUser.email : "admin@cloudguard.io", activeRole ? activeRole.role_name : "Security Admin", true);
+      appendAuditLog("DB_RESET", "CloudGuardDB", "Restored all 7 SQLite tables to initial baseline state.");
+      persistDatabase();
+      refreshConsoleUI();
+      showToast("Database Restored", "All 16 assets, 14 rules, and audit logs reset to baseline.", "blue");
+    }
+
+    /* ========================================================================
+       3. DETERMINISTIC 14-RULE EVALUATOR + MISCONFIGURED JSON KEY MATCHER
+       ======================================================================== */
+    function evaluateSingleRule(rule, asset) {
+      if (rule.category !== asset.category) return null;
+      const cfg = asset.raw_config_json || {};
+
+      switch (rule.rule_id) {
+        // S3 RULES (5)
+        case "S3-001":
+          if (asset.asset_id === "AST-S3-01" || cfg.PublicAccessBlockConfiguration?.BlockPublicAcls === false) {
+            const passed = cfg.PublicAccessBlockConfiguration?.BlockPublicAcls === true &&
+                           cfg.PublicAccessBlockConfiguration?.IgnorePublicAcls === true;
+            return { applicable: true, passed, highlightKey: "BlockPublicAcls" };
+          }
+          return null;
+
+        case "S3-002":
+          if (asset.asset_id === "AST-S3-02" || cfg.ServerSideEncryption === "NONE") {
+            const passed = cfg.ServerSideEncryption === "aws:kms" || cfg.ServerSideEncryption === "AES256";
+            return { applicable: true, passed, highlightKey: "ServerSideEncryption" };
+          }
+          return null;
+
+        case "S3-003":
+          if (asset.asset_id === "AST-S3-03" || cfg.Versioning === "Suspended" || cfg.Versioning === "Disabled") {
+            const passed = cfg.Versioning === "Enabled";
+            return { applicable: true, passed, highlightKey: "Versioning" };
+          }
+          return null;
+
+        case "S3-004":
+          if (asset.asset_id === "AST-S3-04" || cfg.ServerAccessLogging === false) {
+            const passed = cfg.ServerAccessLogging === true;
+            return { applicable: true, passed, highlightKey: "ServerAccessLogging" };
+          }
+          return null;
+
+        case "S3-005":
+          if (asset.asset_id === "AST-S3-05" || cfg.EnforceHttpsTransport === false) {
+            const passed = cfg.EnforceHttpsTransport === true;
+            return { applicable: true, passed, highlightKey: "EnforceHttpsTransport" };
+          }
+          return null;
+
+        // IAM RULES (5)
+        case "IAM-001":
+          if (asset.asset_id === "AST-IAM-01" || cfg.AccountMFAEnabled !== undefined) {
+            const passed = cfg.AccountMFAEnabled === true;
+            return { applicable: true, passed, highlightKey: "AccountMFAEnabled" };
+          }
+          return null;
+
+        case "IAM-002":
+          if (asset.asset_id === "AST-IAM-02" || (cfg.Action === "*" && cfg.Resource === "*")) {
+            const passed = !(cfg.Action === "*" && cfg.Resource === "*");
+            return { applicable: true, passed, highlightKey: "Action" };
+          }
+          return null;
+
+        case "IAM-003":
+          if (asset.asset_id === "AST-IAM-03" || Number(cfg.AccessKeyAgeDays) > 90) {
+            const passed = Number(cfg.AccessKeyAgeDays) <= 90;
+            return { applicable: true, passed, highlightKey: "AccessKeyAgeDays" };
+          }
+          return null;
+
+        case "IAM-004":
+          if (asset.asset_id === "AST-IAM-04" || cfg.MinimumPasswordLength !== undefined) {
+            const passed = Number(cfg.MinimumPasswordLength) >= 14 && cfg.RequireSymbols === true;
+            return { applicable: true, passed, highlightKey: "MinimumPasswordLength" };
+          }
+          return null;
+
+        case "IAM-005":
+          if (asset.asset_id === "AST-IAM-05" || (cfg.ConsoleAccessEnabled === true && Number(cfg.ConsoleLastUsedDaysAgo) > 45)) {
+            const passed = cfg.ConsoleAccessEnabled === false || Number(cfg.ConsoleLastUsedDaysAgo) <= 45;
+            return { applicable: true, passed, highlightKey: "ConsoleLastUsedDaysAgo" };
+          }
+          return null;
+
+        // NETWORK RULES (4)
+        case "NET-001":
+          if (asset.asset_id === "AST-NET-01" || cfg.IngressTcp22Cidr === "0.0.0.0/0") {
+            const passed = cfg.IngressTcp22Cidr !== "0.0.0.0/0";
+            return { applicable: true, passed, highlightKey: "IngressTcp22Cidr" };
+          }
+          return null;
+
+        case "NET-002":
+          if (asset.asset_id === "AST-NET-02" || cfg.IngressTcp5432Cidr === "0.0.0.0/0") {
+            const passed = cfg.IngressTcp5432Cidr !== "0.0.0.0/0";
+            return { applicable: true, passed, highlightKey: "IngressTcp5432Cidr" };
+          }
+          return null;
+
+        case "NET-003":
+          if (asset.asset_id === "AST-NET-03" || cfg.FlowLogsEnabled === false) {
+            const passed = cfg.FlowLogsEnabled === true;
+            return { applicable: true, passed, highlightKey: "FlowLogsEnabled" };
+          }
+          return null;
+
+        case "NET-004":
+          if (asset.asset_id === "AST-NET-04" || cfg.MapPublicIpOnLaunch === true) {
+            const passed = cfg.MapPublicIpOnLaunch === false;
+            return { applicable: true, passed, highlightKey: "MapPublicIpOnLaunch" };
+          }
+          return null;
+
+        default:
+          return null;
+      }
+    }
+
+    function evaluateAllRules(triggeredBy = "Manual Scan", actorEmail = "system@cloudguard.io", actorRole = "System", recordHistory = true) {
+      const scanNumber = 400 + CloudGuardDB.scan_history.length + 1;
+      const scanId = `SCN-${scanNumber}`;
+      const nowIso = new Date().toISOString();
+
+      const prevMap = {};
+      (CloudGuardDB.scan_findings || []).forEach(f => {
+        prevMap[f.finding_id] = f;
+      });
+
+      const updatedFindings = [];
+      let totalWeight = 0;
+      let earnedWeight = 0;
+      let crit = 0, high = 0, med = 0, low = 0;
+
+      CloudGuardDB.security_rules.filter(r => r.enabled).forEach(rule => {
+        CloudGuardDB.cloud_assets.forEach(asset => {
+          const ev = evaluateSingleRule(rule, asset);
+          if (ev && ev.applicable) {
+            const fid = `FND-${rule.rule_id}-${asset.asset_id}`;
+            const prev = prevMap[fid];
+            totalWeight += Number(rule.weight);
+
+            if (ev.passed) {
+              earnedWeight += Number(rule.weight);
+            } else {
+              if (rule.severity === "Critical") crit++;
+              else if (rule.severity === "High") high++;
+              else if (rule.severity === "Medium") med++;
+              else low++;
+            }
+
+            updatedFindings.push({
+              finding_id: fid,
+              asset_id: asset.asset_id,
+              rule_id: rule.rule_id,
+              status: ev.passed ? "RESOLVED" : "OPEN",
+              highlight_key: ev.highlightKey,
+              detected_at: prev ? prev.detected_at : nowIso,
+              resolved_at: ev.passed ? (prev && prev.resolved_at ? prev.resolved_at : nowIso) : null,
+              resolved_by: ev.passed ? (prev && prev.resolved_by ? prev.resolved_by : actorEmail) : null
+            });
+
+            asset.last_scanned = nowIso;
+          }
+        });
+      });
+
+      const score = totalWeight > 0 ? Math.round((earnedWeight / totalWeight) * 100) : 100;
+      CloudGuardDB.scan_findings = updatedFindings;
+
+      if (recordHistory) {
+        CloudGuardDB.scan_history.push({
+          scan_id: scanId,
+          timestamp: nowIso,
+          posture_score: score,
+          critical_count: crit,
+          high_count: high,
+          medium_count: med,
+          low_count: low,
+          triggered_by: triggeredBy
+        });
+      }
+
+      persistDatabase();
+      return { scanId, score, totalChecks: updatedFindings.length, openCount: crit + high + med + low };
+    }
+
+    /* ========================================================================
+       4. AUTHENTICATION & RBAC SESSION MANAGEMENT
+       ======================================================================== */
+    function initAuthGate() {
+      const regRoleSel = document.getElementById("reg-role-select");
+      regRoleSel.innerHTML = CloudGuardDB.roles.map(r =>
+        `<option value="${r.role_id}">${r.role_name}</option>`
+      ).join("");
+    }
+
+    function switchAuthMode(mode) {
+      document.getElementById("auth-error-banner").classList.add("hidden");
+      const isSignIn = mode === "signin";
+      document.getElementById("signin-form").classList.toggle("hidden", !isSignIn);
+      document.getElementById("register-form").classList.toggle("hidden", isSignIn);
+      document.getElementById("auth-tab-signin").classList.toggle("active", isSignIn);
+      document.getElementById("auth-tab-register").classList.toggle("active", !isSignIn);
+    }
+
+    function fillAndLoginRole(email, password) {
+      switchAuthMode("signin");
+      document.getElementById("signin-email").value = email;
+      document.getElementById("signin-password").value = password;
+      const user = CloudGuardDB.users.find(u => u.email.toLowerCase() === email.toLowerCase() && u.password_hash === password);
+      if (user) {
+        startAuthenticatedSession(user, document.getElementById("signin-env").value);
+      }
+    }
+
+    function handleSignIn(e) {
+      e.preventDefault();
+      const email = document.getElementById("signin-email").value.trim().toLowerCase();
+      const pass = document.getElementById("signin-password").value;
+      const env = document.getElementById("signin-env").value;
+
+      const user = CloudGuardDB.users.find(u => u.email.toLowerCase() === email && u.password_hash === pass);
+      if (!user) {
+        const err = document.getElementById("auth-error-banner");
+        err.textContent = "Authentication failed: Invalid email or password. Use a role credential filler below.";
+        err.classList.remove("hidden");
+        return;
+      }
+      startAuthenticatedSession(user, env);
+    }
+
+    function handleRegisterAnalyst(e) {
+      e.preventDefault();
+      const fullName = document.getElementById("reg-fullname").value.trim();
+      const email = document.getElementById("reg-email").value.trim().toLowerCase();
+      const password = document.getElementById("reg-password").value;
+      const roleId = document.getElementById("reg-role-select").value;
+      const dept = document.getElementById("reg-dept").value.trim();
+
+      if (CloudGuardDB.users.some(u => u.email.toLowerCase() === email)) {
+        const err = document.getElementById("auth-error-banner");
+        err.textContent = "User email already registered in CloudGuardDB.users.";
+        err.classList.remove("hidden");
+        return;
+      }
+
+      const newUser = {
+        user_id: `USR-${100 + CloudGuardDB.users.length + 1}`,
+        full_name: fullName,
+        email,
+        password_hash: password,
+        role_id: roleId,
+        department: dept,
+        last_login: new Date().toISOString()
+      };
+
+      CloudGuardDB.users.push(newUser);
+      activeUser = newUser;
+      activeRole = CloudGuardDB.roles.find(r => r.role_id === roleId);
+      appendAuditLog("USER_PROVISIONED", newUser.user_id, `Self-registered analyst ${email} with role ${activeRole.role_name}`);
+      persistDatabase();
+      startAuthenticatedSession(newUser, "ALL");
+    }
+
+    function startAuthenticatedSession(user, initialAccountScope = "ALL") {
+      user.last_login = new Date().toISOString();
+      activeUser = user;
+      activeRole = CloudGuardDB.roles.find(r => r.role_id === user.role_id) || CloudGuardDB.roles[0];
+
+      appendAuditLog("AUTH_LOGIN", user.user_id, `Session started as ${activeRole.role_name}`);
+      persistDatabase();
+
+      try {
+        localStorage.setItem(SESSION_KEY, user.user_id);
+      } catch (e) {}
+
+      document.getElementById("global-account-filter").value = initialAccountScope;
+      document.getElementById("auth-gate").classList.add("hidden");
+      document.getElementById("console-shell").classList.remove("hidden");
+
+      applyRbacPermissions();
+      appendTerminalLine(`[AUTH] Session verified for ${activeUser.email} (${activeRole.role_name})`, "term-line-ok");
+      refreshConsoleUI();
+    }
+
+    function signOutSession() {
+      if (activeUser) {
+        appendAuditLog("AUTH_LOGOUT", activeUser.user_id, "Analyst signed out of console.");
+        persistDatabase();
+      }
+      activeUser = null;
+      activeRole = null;
+      try {
+        localStorage.removeItem(SESSION_KEY);
+      } catch (e) {}
+      document.getElementById("console-shell").classList.add("hidden");
+      document.getElementById("auth-gate").classList.remove("hidden");
+      initAuthGate();
+    }
+
+    function applyRbacPermissions() {
+      if (!activeUser || !activeRole) return;
+
+      document.getElementById("topbar-user-name").textContent = activeUser.full_name;
+      document.getElementById("topbar-user-email").textContent = activeUser.email;
+
+      const rBadge = document.getElementById("topbar-role-badge");
+      rBadge.textContent = activeRole.role_name;
+      rBadge.className = "badge " + (
+        activeRole.role_id === "ROLE-ADMIN" ? "badge-blue" :
+        activeRole.role_id === "ROLE-AUDITOR" ? "badge-medium" : "badge-pass"
+      );
+
+      // Scan & Drift buttons
+      const scanBtn = document.getElementById("btn-run-scan");
+      const driftBtn = document.getElementById("btn-simulate-drift");
+      const viewScanBtn = document.getElementById("scanner-view-run-btn");
+      const viewDriftBtn = document.getElementById("scanner-view-drift-btn");
+
+      scanBtn.disabled = !activeRole.can_scan;
+      scanBtn.title = activeRole.can_scan ? "Execute Boto3 read-only scan" : `Locked: ${activeRole.role_name} lacks can_scan permission`;
+      if (viewScanBtn) viewScanBtn.disabled = !activeRole.can_scan;
+
+      driftBtn.disabled = !activeRole.can_remediate;
+      driftBtn.title = activeRole.can_remediate ? "Inject live misconfiguration into a compliant asset" : `Locked: ${activeRole.role_name} is read-only`;
+      if (viewDriftBtn) viewDriftBtn.disabled = !activeRole.can_remediate;
+
+      // User Provisioning Form
+      const addUserBtn = document.getElementById("admin-add-user-submit");
+      const userAdminBadge = document.getElementById("user-admin-badge");
+      if (addUserBtn) {
+        addUserBtn.disabled = !activeRole.can_manage_users;
+        addUserBtn.title = activeRole.can_manage_users ? "Create new RBAC user" : `Locked: Requires Security Admin (can_manage_users)`;
+      }
+      if (userAdminBadge) {
+        userAdminBadge.textContent = activeRole.can_manage_users ? "Unlocked (Admin)" : `Locked (${activeRole.role_name})`;
+        userAdminBadge.className = `badge ${activeRole.can_manage_users ? "badge-pass" : "badge-neutral"}`;
+      }
+    }
+
+    /* ========================================================================
+       5. SCOPE FILTERING & NAVIGATION
+       ======================================================================== */
+    function getScopedAssets() {
+      const acc = document.getElementById("global-account-filter")?.value || "ALL";
+      const reg = document.getElementById("global-region-filter")?.value || "ALL";
+      return CloudGuardDB.cloud_assets.filter(a => {
+        if (acc !== "ALL" && a.account_id !== acc) return false;
+        if (reg !== "ALL" && a.region !== reg) return false;
+        return true;
+      });
+    }
+
+    function getScopedFindings() {
+      const assetIds = new Set(getScopedAssets().map(a => a.asset_id));
+      return CloudGuardDB.scan_findings.filter(f => assetIds.has(f.asset_id));
+    }
+
+    function handleGlobalScopeChange() {
+      refreshConsoleUI();
+    }
+
+    function navigateToView(viewId) {
+      ["overview", "findings", "assets", "scanner", "database"].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle("hidden", v !== viewId);
+      });
+      document.querySelectorAll("#rail-nav .rail-nav-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.view === viewId);
+      });
+      refreshConsoleUI();
+    }
+
+    function refreshConsoleUI() {
+      const scopedFindings = getScopedFindings();
+      const openFindings = scopedFindings.filter(f => f.status === "OPEN");
+
+      document.getElementById("rail-open-count").textContent = openFindings.length;
+      document.getElementById("rail-asset-count").textContent = getScopedAssets().length;
+      document.getElementById("rail-rule-count").textContent = CloudGuardDB.security_rules.length;
+      document.getElementById("rail-db-stats").textContent = `7 tables • ${CloudGuardDB.audit_logs.length} audit events`;
+
+      renderOverviewView();
+      renderFindingsWorkbench();
+      renderAssetsInventoryTable();
+      renderRuleEngineView();
+      renderDatabaseAndRbacView();
+    }
+
+    /* ========================================================================
+       6. VIEW 1: SECURITY POSTURE OVERVIEW
+       ======================================================================== */
+    function renderOverviewView() {
+      const scopedAssets = getScopedAssets();
+      const scopedFindings = getScopedFindings();
+      const openFindings = scopedFindings.filter(f => f.status === "OPEN");
+      const resolvedFindings = scopedFindings.filter(f => f.status === "RESOLVED");
+
+      let totalWeight = 0, earnedWeight = 0;
+      let crit = 0, high = 0, med = 0;
+
+      scopedFindings.forEach(f => {
+        const rule = CloudGuardDB.security_rules.find(r => r.rule_id === f.rule_id);
+        if (!rule) return;
+        totalWeight += Number(rule.weight);
+        if (f.status === "RESOLVED") {
+          earnedWeight += Number(rule.weight);
+        } else {
+          if (rule.severity === "Critical") crit++;
+          else if (rule.severity === "High") high++;
+          else med++;
+        }
+      });
+
+      const score = totalWeight > 0 ? Math.round((earnedWeight / totalWeight) * 100) : 100;
+      const passRate = scopedFindings.length > 0 ? Math.round((resolvedFindings.length / scopedFindings.length) * 100) : 100;
+      const latestScan = CloudGuardDB.scan_history[CloudGuardDB.scan_history.length - 1];
+
+      // KPI Strip
+      const scoreEl = document.getElementById("kpi-posture-score");
+      scoreEl.textContent = `${score}%`;
+      scoreEl.style.color = score >= 80 ? "#6EE7B7" : score >= 50 ? "#FDE047" : "#FCA5A5";
+
+      const scoreBadge = document.getElementById("kpi-score-badge");
+      scoreBadge.textContent = score >= 80 ? "HEALTHY" : score >= 50 ? "MODERATE" : "AT RISK";
+      scoreBadge.className = "badge " + (score >= 80 ? "badge-pass" : score >= 50 ? "badge-medium" : "badge-critical");
+
+      document.getElementById("kpi-crit-high-count").textContent = crit + high;
+      document.getElementById("kpi-crit-pill").textContent = `${crit} CRIT`;
+      document.getElementById("kpi-sev-breakdown").textContent = `${crit} Critical • ${high} High • ${med} Medium`;
+
+      document.getElementById("kpi-fail-pass-val").textContent = `${openFindings.length} / ${resolvedFindings.length}`;
+      document.getElementById("kpi-pass-ratio-pill").textContent = `${passRate}% PASS`;
+
+      document.getElementById("kpi-assets-val").textContent = scopedAssets.length;
+      document.getElementById("kpi-last-scan-id").textContent = latestScan.scan_id;
+      const dt = new Date(latestScan.timestamp);
+      document.getElementById("kpi-last-scan-time").textContent = dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      document.getElementById("kpi-last-scan-actor").textContent = `By ${latestScan.triggered_by}`;
+
+      // CIS Gauge Arc
+      const circ = 2 * Math.PI * 56; // 351.86
+      const arc = document.getElementById("cis-gauge-arc");
+      arc.style.strokeDashoffset = circ - (passRate / 100) * circ;
+      arc.style.stroke = passRate >= 80 ? "#10B981" : passRate >= 50 ? "#3B82F6" : "#EF4444";
+      document.getElementById("cis-gauge-pct").textContent = `${passRate}%`;
+      document.getElementById("cis-gauge-caption").textContent = `${resolvedFindings.length} of ${scopedFindings.length} evaluated checks passing`;
+
+      // Category Breakdown Bars
+      const pillars = [
+        { key: "S3", label: "S3 Storage Security (5 Rules)", color: "#06B6D4" },
+        { key: "IAM", label: "IAM Identity & Privilege (5 Rules)", color: "#8B5CF6" },
+        { key: "Network", label: "VPC & Perimeter Security (4 Rules)", color: "#3B82F6" }
+      ];
+
+      document.getElementById("category-bars-container").innerHTML = pillars.map(p => {
+        const pList = scopedFindings.filter(f => {
+          const r = CloudGuardDB.security_rules.find(x => x.rule_id === f.rule_id);
+          return r && r.category === p.key;
+        });
+        const pPass = pList.filter(f => f.status === "RESOLVED").length;
+        const pct = pList.length > 0 ? Math.round((pPass / pList.length) * 100) : 100;
+
+        return `
+          <div class="pillar-row">
+            <div style="display:flex; justify-content:space-between; font-size:11.5px; font-weight:600;">
+              <span>${p.label}</span>
+              <span class="mono" style="color:var(--text-secondary);">${pPass}/${pList.length} (${pct}%)</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${pct}%; background:${p.color};"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // Trend Chart
+      renderTrendLineSvg();
+
+      // Priority Attack Paths Queue (Top Critical & High Open Findings)
+      const sevRank = { Critical: 3, High: 2, Medium: 1 };
+      const topOpen = [...openFindings].sort((a, b) => {
+        const rA = CloudGuardDB.security_rules.find(r => r.rule_id === a.rule_id);
+        const rB = CloudGuardDB.security_rules.find(r => r.rule_id === b.rule_id);
+        return (sevRank[rB?.severity] || 0) - (sevRank[rA?.severity] || 0);
+      }).slice(0, 6);
+
+      const tbody = document.getElementById("priority-queue-tbody");
+      if (topOpen.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" style="text-align:center; padding: 24px; color: #6EE7B7; font-weight: 600;">
+              ✓ Zero open exposures in selected account/region scope. Click "Simulate Drift" to test detection.
+            </td>
+          </tr>
+        `;
+      } else {
+        tbody.innerHTML = topOpen.map(f => {
+          const r = CloudGuardDB.security_rules.find(x => x.rule_id === f.rule_id);
+          const a = CloudGuardDB.cloud_assets.find(x => x.asset_id === f.asset_id);
+          return `
+            <tr class="clickable-row" onclick="openFindingDrawer('${f.finding_id}')">
+              <td class="mono" style="font-weight:700; color:#93C5FD;">${r.rule_id}</td>
+              <td><span class="badge badge-${r.severity.toLowerCase()}">${r.severity}</span></td>
+              <td style="font-weight:600; color:#F1F5F9;">${r.title}</td>
+              <td>
+                <div class="mono" style="font-size:11.5px; color:#E2E8F0;">${a.resource_name}</div>
+                <div class="mono" style="font-size:10px; color:var(--text-muted);">${a.arn}</div>
+              </td>
+              <td><span class="badge badge-neutral">${r.category}</span></td>
+              <td class="mono" style="font-size:11px; color:var(--text-secondary);">${r.cis_control}</td>
+              <td>
+                <button type="button" class="btn btn-primary btn-xs" onclick="event.stopPropagation(); openFindingDrawer('${f.finding_id}')">
+                  Inspect &amp; Fix
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+    }
+
+    function renderTrendLineSvg() {
+      const container = document.getElementById("posture-trend-svg");
+      const hist = CloudGuardDB.scan_history.slice(-10);
+      if (hist.length === 0) return;
+
+      const delta = hist[hist.length - 1].posture_score - hist[0].posture_score;
+      const pill = document.getElementById("trend-delta-pill");
+      pill.textContent = `${delta >= 0 ? "+" : ""}${delta}% DELTA`;
+      pill.className = "badge mono " + (delta >= 0 ? "badge-pass" : "badge-critical");
+
+      const W = 540, H = 185, padL = 36, padR = 20, padT = 20, padB = 28;
+      const pW = W - padL - padR, pH = H - padT - padB;
+
+      const pts = hist.map((s, idx) => {
+        const x = padL + (hist.length === 1 ? pW / 2 : (idx / (hist.length - 1)) * pW);
+        const y = padT + pH - (s.posture_score / 100) * pH;
+        const d = new Date(s.timestamp);
+        return { x, y, score: s.posture_score, label: `${d.getMonth() + 1}/${d.getDate()}` };
+      });
+
+      const lineD = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
+      const areaD = `${lineD} L ${pts[pts.length - 1].x.toFixed(1)} ${(padT + pH).toFixed(1)} L ${pts[0].x.toFixed(1)} ${(padT + pH).toFixed(1)} Z`;
+
+      const gridSvg = [0, 25, 50, 75, 100].map(v => {
+        const gy = padT + pH - (v / 100) * pH;
+        return `
+          <line x1="${padL}" y1="${gy}" x2="${W - padR}" y2="${gy}" stroke="#1E2638" stroke-dasharray="3 3" />
+          <text x="${padL - 6}" y="${gy + 3}" text-anchor="end" fill="#64748B" font-size="10" font-family="JetBrains Mono">${v}%</text>
+        `;
+      }).join("");
+
+      const nodesSvg = pts.map(p => `
+        <g>
+          <circle cx="${p.x}" cy="${p.y}" r="4.5" fill="#111622" stroke="#3B82F6" stroke-width="2.2" />
+          <text x="${p.x}" y="${p.y - 8}" text-anchor="middle" fill="#F1F5F9" font-size="10" font-weight="700" font-family="JetBrains Mono">${p.score}%</text>
+          <text x="${p.x}" y="${H - 8}" text-anchor="middle" fill="#64748B" font-size="9.5" font-family="JetBrains Mono">${p.label}</text>
+        </g>
+      `).join("");
+
+      container.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="cgTrendArea" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.32" />
+              <stop offset="100%" stop-color="#3B82F6" stop-opacity="0.0" />
+            </linearGradient>
+          </defs>
+          ${gridSvg}
+          <path d="${areaD}" fill="url(#cgTrendArea)" />
+          <path d="${lineD}" fill="none" stroke="#3B82F6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+          ${nodesSvg}
+        </svg>
+      `;
+    }
+
+    /* ========================================================================
+       7. VIEW 2: FINDINGS & RULE EVALUATIONS WORKBENCH
+       ======================================================================== */
+    function renderFindingsWorkbench() {
+      const q = (document.getElementById("findings-search-input")?.value || "").toLowerCase();
+      const cat = document.getElementById("findings-cat-filter")?.value || "ALL";
+      const sev = document.getElementById("findings-sev-filter")?.value || "ALL";
+      const st = document.getElementById("findings-status-filter")?.value || "OPEN";
+
+      const scoped = getScopedFindings();
+      const filtered = scoped.filter(f => {
+        const r = CloudGuardDB.security_rules.find(x => x.rule_id === f.rule_id);
+        const a = CloudGuardDB.cloud_assets.find(x => x.asset_id === f.asset_id);
+        if (!r || !a) return false;
+        if (cat !== "ALL" && r.category !== cat) return false;
+        if (sev !== "ALL" && r.severity !== sev) return false;
+        if (st !== "ALL" && f.status !== st) return false;
+        if (q) {
+          const hay = `${r.rule_id} ${r.title} ${r.cis_control} ${a.resource_name} ${a.arn}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById("findings-match-count").textContent = `${filtered.length} findings`;
+
+      const tbody = document.getElementById("findings-workbench-tbody");
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding: 26px; color: var(--text-secondary);">No findings match the current filter selection.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(f => {
+        const r = CloudGuardDB.security_rules.find(x => x.rule_id === f.rule_id);
+        const a = CloudGuardDB.cloud_assets.find(x => x.asset_id === f.asset_id);
+        const isOpen = f.status === "OPEN";
+        return `
+          <tr class="clickable-row" onclick="openFindingDrawer('${f.finding_id}')">
+            <td class="mono" style="font-weight:700; color:#93C5FD;">${r.rule_id}</td>
+            <td><span class="badge badge-${r.severity.toLowerCase()}">${r.severity}</span></td>
+            <td style="font-weight:600; color:#F1F5F9; max-width:280px;">${r.title}</td>
+            <td>
+              <div class="mono" style="font-size:11.5px; color:#E2E8F0;">${a.resource_name}</div>
+              <div class="mono" style="font-size:10px; color:var(--text-muted);">${a.arn}</div>
+            </td>
+            <td><span class="badge badge-neutral">${r.category}</span></td>
+            <td class="mono" style="font-size:11px; color:var(--text-secondary);">${r.cis_control}</td>
+            <td><span class="badge ${isOpen ? 'badge-open' : 'badge-resolved'}">${f.status}</span></td>
+            <td>
+              <button type="button" class="btn ${isOpen ? 'btn-primary' : 'btn-secondary'} btn-xs"
+                      onclick="event.stopPropagation(); openFindingDrawer('${f.finding_id}')">
+                ${isOpen ? 'Inspect & Fix' : 'Audit Detail'}
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    /* ========================================================================
+       8. SLIDE-OVER DETAIL DRAWER + LIVE JSON MISCONFIGURATION HIGHLIGHTER
+       ======================================================================== */
+    function openFindingDrawer(findingId) {
+      const finding = CloudGuardDB.scan_findings.find(f => f.finding_id === findingId);
+      if (!finding) return;
+
+      const rule = CloudGuardDB.security_rules.find(r => r.rule_id === finding.rule_id);
+      const asset = CloudGuardDB.cloud_assets.find(a => a.asset_id === finding.asset_id);
+
+      activeDrawerFindingId = findingId;
+      drawerCodeMode = "cli";
+
+      document.getElementById("drw-rule-id").textContent = rule.rule_id;
+      const sevEl = document.getElementById("drw-sev-badge");
+      sevEl.textContent = rule.severity;
+      sevEl.className = `badge badge-${rule.severity.toLowerCase()}`;
+
+      const isOpen = finding.status === "OPEN";
+      const stEl = document.getElementById("drw-status-badge");
+      stEl.textContent = finding.status;
+      stEl.className = `badge ${isOpen ? "badge-open" : "badge-resolved"}`;
+
+      document.getElementById("drw-cis-badge").textContent = rule.cis_control;
+      document.getElementById("drw-title").textContent = rule.title;
+      document.getElementById("drw-arn").textContent = asset.arn;
+      document.getElementById("drw-account").textContent = asset.account_id;
+      document.getElementById("drw-region-owner").textContent = `${asset.region} • ${asset.owner_team}`;
+      document.getElementById("drw-detected").textContent = new Date(finding.detected_at).toLocaleString();
+      document.getElementById("drw-description").textContent = rule.description;
+      document.getElementById("drw-resource-type").textContent = `${asset.service} (${asset.asset_id})`;
+
+      // Render Formatted JSON with Highlighted Key-Value Line
+      const prettyJson = JSON.stringify(asset.raw_config_json, null, 2);
+      const lines = prettyJson.split("\n");
+      const targetKey = finding.highlight_key || "";
+
+      const legendEl = document.getElementById("drw-json-legend");
+      legendEl.textContent = isOpen
+        ? `Red highlight indicates misconfigured key "${targetKey}"`
+        : `Green highlight verifies remediated key "${targetKey}"`;
+      legendEl.style.color = isOpen ? "#FCA5A5" : "#6EE7B7";
+
+      document.getElementById("drw-json-lines").innerHTML = lines.map((line, idx) => {
+        const isMatch = targetKey && line.includes(`"${targetKey}"`);
+        const cls = isMatch ? (isOpen ? "json-line highlight-bad" : "json-line highlight-good") : "json-line";
+        const escaped = line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        return `<div class="${cls}"><span class="json-ln">${idx + 1}</span><span>${escaped}</span></div>`;
+      }).join("");
+
+      updateDrawerCodeSnippet();
+
+      // RBAC Remediation Button State
+      const remBtn = document.getElementById("drw-remediate-btn");
+      const hintEl = document.getElementById("drw-rbac-hint");
+
+      if (!isOpen) {
+        remBtn.disabled = true;
+        remBtn.textContent = "✓ Resolved & Verified";
+        hintEl.textContent = `Resolved by ${finding.resolved_by || "System"}`;
+      } else if (activeRole && !activeRole.can_remediate) {
+        remBtn.disabled = true;
+        remBtn.textContent = `🔒 Locked (${activeRole.role_name})`;
+        hintEl.innerHTML = `<span style="color:#FDE047;">RBAC Read-Only Restriction: ${activeRole.role_name} cannot modify cloud resources.</span>`;
+      } else {
+        remBtn.disabled = false;
+        remBtn.textContent = "Execute Automated Remediation";
+        hintEl.innerHTML = `Patches resource JSON in <span class="mono">CloudGuardDB</span> &amp; logs audit event.`;
+      }
+
+      document.getElementById("finding-drawer-mask").classList.remove("hidden");
+    }
+
+    function closeFindingDrawer(e) {
+      if (e && e.target !== e.currentTarget) return;
+      document.getElementById("finding-drawer-mask").classList.add("hidden");
+      activeDrawerFindingId = null;
+    }
+
+    function switchDrawerCodeMode(mode) {
+      drawerCodeMode = mode;
+      document.getElementById("drw-tab-cli").className = mode === "cli" ? "btn btn-primary btn-xs" : "btn btn-secondary btn-xs";
+      document.getElementById("drw-tab-tf").className = mode === "tf" ? "btn btn-primary btn-xs" : "btn btn-secondary btn-xs";
+      updateDrawerCodeSnippet();
+    }
+
+    function updateDrawerCodeSnippet() {
+      const finding = CloudGuardDB.scan_findings.find(f => f.finding_id === activeDrawerFindingId);
+      if (!finding) return;
+      const rule = CloudGuardDB.security_rules.find(r => r.rule_id === finding.rule_id);
+      const asset = CloudGuardDB.cloud_assets.find(a => a.asset_id === finding.asset_id);
+
+      const hydrate = (s) => (s || "")
+        .replace(/\{\{RESOURCE_NAME\}\}/g, asset.resource_name)
+        .replace(/\{\{ARN\}\}/g, asset.arn);
+
+      document.getElementById("drw-code-header").textContent =
+        drawerCodeMode === "cli" ? "bash — AWS CLI v2 Remediation Command" : "hcl — Terraform Infrastructure Patch";
+      document.getElementById("drw-code-pre").textContent =
+        hydrate(drawerCodeMode === "cli" ? rule.remediation_cli : rule.remediation_tf);
+    }
+
+    function copyDrawerJson() {
+      const finding = CloudGuardDB.scan_findings.find(f => f.finding_id === activeDrawerFindingId);
+      if (!finding) return;
+      const asset = CloudGuardDB.cloud_assets.find(a => a.asset_id === finding.asset_id);
+      copyStringToClipboard(JSON.stringify(asset.raw_config_json, null, 2), "Resource JSON copied to clipboard.");
+    }
+
+    function copyDrawerCode() {
+      copyStringToClipboard(document.getElementById("drw-code-pre").textContent, "Remediation code copied to clipboard.");
+    }
+
+    function executeAutomatedRemediation() {
+      if (!activeDrawerFindingId) return;
+      if (activeRole && !activeRole.can_remediate) {
+        showToast("RBAC Denied", `${activeRole.role_name} lacks remediation privileges.`, "critical");
+        return;
+      }
+
+      const finding = CloudGuardDB.scan_findings.find(f => f.finding_id === activeDrawerFindingId);
+      const rule = CloudGuardDB.security_rules.find(r => r.rule_id === finding.rule_id);
+      const asset = CloudGuardDB.cloud_assets.find(a => a.asset_id === finding.asset_id);
+      const cfg = asset.raw_config_json;
+
+      // Apply exact configuration patch to the asset's JSON
+      switch (rule.rule_id) {
+        case "S3-001":
+          cfg.PublicAccessBlockConfiguration.BlockPublicAcls = true;
+          cfg.PublicAccessBlockConfiguration.IgnorePublicAcls = true;
+          break;
+        case "S3-002":
+          cfg.ServerSideEncryption = "aws:kms";
+          break;
+        case "S3-003":
+          cfg.Versioning = "Enabled";
+          break;
+        case "S3-004":
+          cfg.ServerAccessLogging = true;
+          break;
+        case "S3-005":
+          cfg.EnforceHttpsTransport = true;
+          break;
+        case "IAM-001":
+          cfg.AccountMFAEnabled = true;
+          break;
+        case "IAM-002":
+          cfg.Action = "s3:PutObject,ecs:UpdateService";
+          cfg.Resource = "arn:aws:s3:::prod-ml-embeddings-vault/*";
+          break;
+        case "IAM-003":
+          cfg.AccessKeyAgeDays = 1;
+          break;
+        case "IAM-004":
+          cfg.MinimumPasswordLength = 14;
+          cfg.RequireSymbols = true;
+          cfg.MaxPasswordAgeDays = 90;
+          break;
+        case "IAM-005":
+          cfg.ConsoleAccessEnabled = false;
+          cfg.ConsoleLastUsedDaysAgo = 0;
+          break;
+        case "NET-001":
+          cfg.IngressTcp22Cidr = "10.10.0.0/16";
+          break;
+        case "NET-002":
+          cfg.IngressTcp5432Cidr = "10.10.0.0/16";
+          break;
+        case "NET-003":
+          cfg.FlowLogsEnabled = true;
+          cfg.FlowLogDestination = "arn:aws:logs:ap-south-1:849201948210:log-group:/aws/vpc/prod-flow-logs";
+          break;
+        case "NET-004":
+          cfg.MapPublicIpOnLaunch = false;
+          break;
+      }
+
+      finding.resolved_at = new Date().toISOString();
+      finding.resolved_by = activeUser ? activeUser.email : "admin@cloudguard.io";
+
+      appendAuditLog("REMEDIATE_RESOURCE", asset.asset_id, `Applied ${rule.rule_id} patch on ${asset.resource_name}`);
+      const res = evaluateAllRules(`Fix ${rule.rule_id} (${asset.resource_name})`, finding.resolved_by, activeRole.role_name, true);
+
+      appendTerminalLine(`[FIX] Applied remediation for ${rule.rule_id} on ${asset.arn} -> Score: ${res.score}%`, "term-line-ok");
+      refreshConsoleUI();
+      openFindingDrawer(activeDrawerFindingId);
+      showToast(`Remediation Verified (${rule.rule_id})`, `${asset.resource_name} hardened. Posture Score updated to ${res.score}%.`, "emerald");
+    }
+
+    /* ========================================================================
+       9. SIMULATE CONFIGURATION DRIFT & ANIMATED BOTO3 SCANNER
+       ======================================================================== */
+    function simulateConfigurationDrift() {
+      if (activeRole && !activeRole.can_remediate) {
+        showToast("RBAC Denied", `${activeRole.role_name} cannot inject configuration drift.`, "critical");
+        return;
+      }
+
+      // Find a currently resolved finding or healthy asset to introduce realistic drift
+      const resolvedList = CloudGuardDB.scan_findings.filter(f => f.status === "RESOLVED");
+      let driftTargetMsg = "";
+
+      if (resolvedList.length > 0) {
+        const pick = resolvedList[Math.floor(Math.random() * resolvedList.length)];
+        const asset = CloudGuardDB.cloud_assets.find(a => a.asset_id === pick.asset_id);
+        const rule = CloudGuardDB.security_rules.find(r => r.rule_id === pick.rule_id);
+        const cfg = asset.raw_config_json;
+
+        if (rule.rule_id === "S3-001") cfg.PublicAccessBlockConfiguration.BlockPublicAcls = false;
+        else if (rule.rule_id === "S3-002") cfg.ServerSideEncryption = "NONE";
+        else if (rule.rule_id === "S3-003") cfg.Versioning = "Suspended";
+        else if (rule.rule_id === "S3-004") cfg.ServerAccessLogging = false;
+        else if (rule.rule_id === "S3-005") cfg.EnforceHttpsTransport = false;
+        else if (rule.rule_id === "IAM-001") cfg.AccountMFAEnabled = false;
+        else if (rule.rule_id === "IAM-002") { cfg.Action = "*"; cfg.Resource = "*"; }
+        else if (rule.rule_id === "IAM-003") cfg.AccessKeyAgeDays = 142;
+        else if (rule.rule_id === "IAM-004") cfg.MinimumPasswordLength = 8;
+        else if (rule.rule_id === "IAM-005") { cfg.ConsoleAccessEnabled = true; cfg.ConsoleLastUsedDaysAgo = 68; }
+        else if (rule.rule_id === "NET-001") cfg.IngressTcp22Cidr = "0.0.0.0/0";
+        else if (rule.rule_id === "NET-002") cfg.IngressTcp5432Cidr = "0.0.0.0/0";
+        else if (rule.rule_id === "NET-003") cfg.FlowLogsEnabled = false;
+        else if (rule.rule_id === "NET-004") cfg.MapPublicIpOnLaunch = true;
+
+        pick.resolved_at = null;
+        pick.resolved_by = null;
+        driftTargetMsg = `Injected drift on ${asset.resource_name} (violating ${rule.rule_id})`;
+        appendAuditLog("DRIFT_INJECTED", asset.asset_id, driftTargetMsg);
+      } else {
+        // Fallback: introduce public ACL drift on AST-S3-06
+        const s3Clean = CloudGuardDB.cloud_assets.find(a => a.asset_id === "AST-S3-06");
+        s3Clean.raw_config_json.PublicAccessBlockConfiguration.BlockPublicAcls = false;
+        driftTargetMsg = "Injected S3 Public Access drift on prod-ml-embeddings-vault (S3-001)";
+        appendAuditLog("DRIFT_INJECTED", s3Clean.asset_id, driftTargetMsg);
+      }
+
+      const res = evaluateAllRules("Drift Detection Trigger", activeUser.email, activeRole.role_name, true);
+      appendTerminalLine(`[DRIFT ALERT] ${driftTargetMsg} -> Posture Score dropped to ${res.score}%`, "term-line-err");
+      refreshConsoleUI();
+      showToast("Configuration Drift Detected!", `${driftTargetMsg}. Posture Score: ${res.score}%`, "warning");
+    }
+
+    function executeAnimatedPostureScan(triggerLabel = "Manual Posture Scan") {
+      if (activeRole && !activeRole.can_scan) {
+        showToast("RBAC Denied", `${activeRole.role_name} lacks scan privileges.`, "critical");
+        return;
+      }
+
+      const btn = document.getElementById("btn-run-scan");
+      btn.disabled = true;
+      btn.textContent = "Scanning Boto3...";
+
+      appendTerminalLine(`[SCAN] Initializing read-only Boto3 collectors across 2 AWS accounts...`, "term-line-info");
+
+      setTimeout(() => {
+        appendTerminalLine(`[BOTO3] s3.get_public_access_block() & s3.get_bucket_encryption() -> 6 buckets evaluated`, "term-line-info");
+      }, 220);
+
+      setTimeout(() => {
+        appendTerminalLine(`[BOTO3] iam.get_account_summary() & iam.list_access_keys() -> 5 principals evaluated`, "term-line-info");
+      }, 440);
+
+      setTimeout(() => {
+        appendTerminalLine(`[BOTO3] ec2.describe_security_groups() & ec2.describe_flow_logs() -> 5 network assets evaluated`, "term-line-info");
+      }, 660);
+
+      setTimeout(() => {
+        const res = evaluateAllRules(triggerLabel, activeUser ? activeUser.full_name : "Security Admin", activeRole ? activeRole.role_name : "Security Admin", true);
+        appendAuditLog("POSTURE_SCAN", res.scanId, `Completed scan ${res.scanId}: Score ${res.score}%, ${res.openCount} open findings.`);
+        persistDatabase();
+
+        appendTerminalLine(`[DONE] Scan ${res.scanId} persisted to CloudGuardDB | Posture Score: ${res.score}% | Open Findings: ${res.openCount}`, "term-line-ok");
+        btn.disabled = false;
+        btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> Run Posture Scan`;
+        refreshConsoleUI();
+        showToast(`Posture Scan Complete (${res.scanId})`, `Score: ${res.score}% across ${res.totalChecks} evaluated checks.`, "blue");
+      }, 900);
+    }
+
+    function appendTerminalLine(msg, cls = "") {
+      const term = document.getElementById("boto3-terminal-output");
+      if (!term) return;
+      const ts = new Date().toISOString().split("T")[1].slice(0, 8);
+      const div = document.createElement("div");
+      div.className = cls;
+      div.textContent = `[${ts}] ${msg}`;
+      term.appendChild(div);
+      term.scrollTop = term.scrollHeight;
+    }
+
+    /* ========================================================================
+       10. VIEW 3: CLOUD ASSET INVENTORY
+       ======================================================================== */
+    function renderAssetsInventoryTable() {
+      const q = (document.getElementById("assets-search-input")?.value || "").toLowerCase();
+      const cat = document.getElementById("assets-cat-filter")?.value || "ALL";
+
+      const assets = getScopedAssets().filter(a => {
+        if (cat !== "ALL" && a.category !== cat) return false;
+        if (q) {
+          const hay = `${a.asset_id} ${a.arn} ${a.resource_name} ${a.owner_team} ${a.region}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById("assets-inventory-tbody");
+      tbody.innerHTML = assets.map(a => {
+        const openCount = CloudGuardDB.scan_findings.filter(f => f.asset_id === a.asset_id && f.status === "OPEN").length;
+        return `
+          <tr class="clickable-row" onclick="openAssetConfigModal('${a.asset_id}')">
+            <td class="mono" style="font-weight:700; color:#93C5FD;">${a.asset_id}</td>
+            <td>
+              <div class="mono" style="font-weight:600; color:#F1F5F9;">${a.resource_name}</div>
+              <div class="mono" style="font-size:10px; color:var(--text-muted);">${a.arn}</div>
+            </td>
+            <td><span class="badge badge-neutral">${a.service}</span></td>
+            <td>
+              <div class="mono" style="font-size:11px; color:#CBD5E1;">${a.account_id}</div>
+              <div class="mono" style="font-size:10.5px; color:var(--text-muted);">${a.region}</div>
+            </td>
+            <td style="color:var(--text-secondary);">${a.owner_team}</td>
+            <td>
+              <span class="badge ${openCount === 0 ? 'badge-pass' : 'badge-open'}">
+                ${openCount === 0 ? 'COMPLIANT' : `${openCount} OPEN RISK`}
+              </span>
+            </td>
+            <td>
+              <button type="button" class="btn btn-secondary btn-xs" onclick="event.stopPropagation(); openAssetConfigModal('${a.asset_id}')">
+                View Raw Config JSON
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function openAssetConfigModal(assetId) {
+      const asset = CloudGuardDB.cloud_assets.find(a => a.asset_id === assetId);
+      if (!asset) return;
+      document.getElementById("acm-title").textContent = `${asset.resource_name} (${asset.service})`;
+      document.getElementById("acm-arn").textContent = asset.arn;
+      document.getElementById("acm-pre").textContent = JSON.stringify(asset.raw_config_json, null, 2);
+      document.getElementById("asset-config-modal").classList.remove("hidden");
+    }
+
+    function closeAssetConfigModal(e) {
+      if (e && e.target !== e.currentTarget) return;
+      document.getElementById("asset-config-modal").classList.add("hidden");
+    }
+
+    function copyAssetModalJson() {
+      copyStringToClipboard(document.getElementById("acm-pre").textContent, "Asset configuration JSON copied.");
+    }
+
+    /* ========================================================================
+       11. VIEW 4: RULE ENGINE & WEIGHT MANAGEMENT
+       ======================================================================== */
+    function renderRuleEngineView() {
+      const canEdit = activeRole && activeRole.can_edit_rules;
+      const lockBadge = document.getElementById("rule-admin-lock-note");
+      if (lockBadge) {
+        lockBadge.textContent = canEdit ? "Write Access Enabled (Admin)" : `Read-Only (${activeRole?.role_name || "Auditor"})`;
+        lockBadge.className = `badge ${canEdit ? "badge-pass" : "badge-medium"}`;
+      }
+
+      const tbody = document.getElementById("rule-engine-tbody");
+      tbody.innerHTML = CloudGuardDB.security_rules.map(r => `
+        <tr>
+          <td class="mono" style="font-weight:700; color:#93C5FD;">${r.rule_id}</td>
+          <td><span class="badge badge-neutral">${r.category}</span></td>
+          <td style="font-weight:600; color:#F1F5F9;">${r.title}</td>
+          <td class="mono" style="font-size:11px; color:var(--text-secondary);">${r.cis_control}</td>
+          <td><span class="badge badge-${r.severity.toLowerCase()}">${r.severity}</span></td>
+          <td>
+            <input type="number" min="1" max="50" value="${r.weight}" class="input-ctrl mono" style="width: 64px; padding: 3px 6px;"
+                   ${!canEdit ? "disabled" : ""}
+                   onchange="updateRuleWeight('${r.rule_id}', this.value)" />
+          </td>
+          <td>
+            <button type="button" class="btn btn-xs ${r.enabled ? 'btn-emerald' : 'btn-secondary'}"
+                    ${!canEdit ? "disabled title='Requires Security Admin role'" : ""}
+                    onclick="toggleRuleStatus('${r.rule_id}')">
+              ${r.enabled ? "ENABLED" : "DISABLED"}
+            </button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function toggleRuleStatus(ruleId) {
+      if (!activeRole || !activeRole.can_edit_rules) return;
+      const rule = CloudGuardDB.security_rules.find(r => r.rule_id === ruleId);
+      if (!rule) return;
+      rule.enabled = !rule.enabled;
+      appendAuditLog("RULE_TOGGLED", rule.rule_id, `Set ${rule.rule_id} enabled=${rule.enabled}`);
+      const res = evaluateAllRules(`Rule Toggle (${rule.rule_id})`, activeUser.email, activeRole.role_name, true);
+      refreshConsoleUI();
+      showToast("Rule Policy Updated", `${rule.rule_id} ${rule.enabled ? "enabled" : "disabled"}. Posture Score: ${res.score}%`, "blue");
+    }
+
+    function updateRuleWeight(ruleId, newVal) {
+      if (!activeRole || !activeRole.can_edit_rules) return;
+      const rule = CloudGuardDB.security_rules.find(r => r.rule_id === ruleId);
+      const parsed = Math.max(1, Math.min(50, parseInt(newVal, 10) || 10));
+      rule.weight = parsed;
+      appendAuditLog("RULE_WEIGHT_UPDATED", rule.rule_id, `Updated ${rule.rule_id} weight to ${parsed}`);
+      const res = evaluateAllRules(`Weight Update (${rule.rule_id})`, activeUser.email, activeRole.role_name, true);
+      refreshConsoleUI();
+      showToast("Severity Weight Recalculated", `${rule.rule_id} weight set to ${parsed}. New Score: ${res.score}%`, "blue");
+    }
+
+    /* ========================================================================
+       12. VIEW 5: RELATIONAL DATABASE & RBAC ADMIN
+       ======================================================================== */
+    function renderDatabaseAndRbacView() {
+      // RBAC Matrix
+      document.getElementById("rbac-matrix-tbody").innerHTML = CloudGuardDB.roles.map(r => `
+        <tr>
+          <td style="font-weight:700; color:#FFFFFF;">${r.role_name}</td>
+          <td>${r.can_scan ? '<span style="color:#6EE7B7;">✓</span>' : '<span style="color:#64748B;">✕</span>'}</td>
+          <td>${r.can_remediate ? '<span style="color:#6EE7B7;">✓</span>' : '<span style="color:#64748B;">✕</span>'}</td>
+          <td>${r.can_edit_rules ? '<span style="color:#6EE7B7;">✓</span>' : '<span style="color:#64748B;">✕</span>'}</td>
+          <td>${r.can_manage_users ? '<span style="color:#6EE7B7;">✓</span>' : '<span style="color:#64748B;">✕</span>'}</td>
+          <td>${r.can_export ? '<span style="color:#6EE7B7;">✓</span>' : '<span style="color:#64748B;">✕</span>'}</td>
+        </tr>
+      `).join("");
+
+      // Populate Role Select in Admin Add User Form
+      const adminRoleSel = document.getElementById("admin-new-role");
+      if (adminRoleSel && adminRoleSel.options.length === 0) {
+        adminRoleSel.innerHTML = CloudGuardDB.roles.map(r =>
+          `<option value="${r.role_id}">${r.role_name}</option>`
+        ).join("");
+      }
+
+      // 7 SQLite Table Tabs
+      const tables = ["roles", "users", "cloud_assets", "security_rules", "scan_findings", "scan_history", "audit_logs"];
+      document.getElementById("db-table-selector-bar").innerHTML = tables.map(t => `
+        <button type="button" class="btn btn-xs mono ${activeDbTable === t ? 'btn-primary' : 'btn-secondary'}"
+                onclick="selectDatabaseTable('${t}')">
+          ${t} (${CloudGuardDB[t].length})
+        </button>
+      `).join("");
+
+      renderDatabaseTableRows(activeDbTable);
+    }
+
+    function selectDatabaseTable(tbl) {
+      activeDbTable = tbl;
+      renderDatabaseAndRbacView();
+    }
+
+    function renderDatabaseTableRows(tbl) {
+      const ddlMap = {
+        roles: "CREATE TABLE roles (role_id TEXT PK, role_name TEXT, can_scan BOOL, can_remediate BOOL, can_edit_rules BOOL, can_manage_users BOOL, can_export BOOL);",
+        users: "CREATE TABLE users (user_id TEXT PK, full_name TEXT, email TEXT UNIQUE, password_hash TEXT, role_id TEXT FK, department TEXT, last_login TIMESTAMP);",
+        cloud_assets: "CREATE TABLE cloud_assets (asset_id TEXT PK, arn TEXT, resource_name TEXT, service TEXT, category TEXT, account_id TEXT, region TEXT, owner_team TEXT, raw_config_json JSON, last_scanned TIMESTAMP);",
+        security_rules: "CREATE TABLE security_rules (rule_id TEXT PK, category TEXT, title TEXT, severity TEXT, weight INT, cis_control TEXT, enabled BOOL, description TEXT, remediation_cli TEXT, remediation_tf TEXT);",
+        scan_findings: "CREATE TABLE scan_findings (finding_id TEXT PK, asset_id TEXT FK, rule_id TEXT FK, status TEXT, detected_at TIMESTAMP, resolved_at TIMESTAMP, resolved_by TEXT);",
+        scan_history: "CREATE TABLE scan_history (scan_id TEXT PK, timestamp TIMESTAMP, posture_score INT, critical_count INT, high_count INT, medium_count INT, low_count INT, triggered_by TEXT);",
+        audit_logs: "CREATE TABLE audit_logs (log_id TEXT PK, timestamp TIMESTAMP, actor_email TEXT, actor_role TEXT, action TEXT, target_id TEXT, details TEXT);"
+      };
+
+      document.getElementById("db-ddl-display").textContent = ddlMap[tbl] || "";
+
+      const rows = CloudGuardDB[tbl] || [];
+      const tableEl = document.getElementById("db-explorer-table");
+
+      if (rows.length === 0) {
+        tableEl.innerHTML = `<tbody><tr><td style="padding:18px; color:var(--text-secondary);">No rows in ${tbl}.</td></tr></tbody>`;
+        return;
+      }
+
+      const skipCols = new Set(["remediation_cli", "remediation_tf", "description", "highlight_key"]);
+      const cols = Object.keys(rows[0]).filter(c => !skipCols.has(c));
+
+      const thead = `<thead><tr>${cols.map(c => `<th class="mono">${c}</th>`).join("")}</tr></thead>`;
+      const tbody = `<tbody>${rows.map(r => `
+        <tr>
+          ${cols.map(c => {
+            let v = r[c];
+            if (c === "password_hash") v = "••••••••";
+            else if (typeof v === "object" && v !== null) v = JSON.stringify(v);
+            return `<td class="mono" style="font-size:11px; max-width:250px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${String(v).replace(/"/g, '&quot;')}">${v}</td>`;
+          }).join("")}
+        </tr>
+      `).join("")}</tbody>`;
+
+      tableEl.innerHTML = thead + tbody;
+    }
+
+    function handleAdminAddUser(e) {
+      e.preventDefault();
+      if (!activeRole || !activeRole.can_manage_users) {
+        showToast("RBAC Denied", "Only Security Admin can provision new users.", "critical");
+        return;
+      }
+
+      const name = document.getElementById("admin-new-name").value.trim();
+      const email = document.getElementById("admin-new-email").value.trim().toLowerCase();
+      const pass = document.getElementById("admin-new-pass").value;
+      const roleId = document.getElementById("admin-new-role").value;
+      const dept = document.getElementById("admin-new-dept").value.trim();
+
+      if (CloudGuardDB.users.some(u => u.email.toLowerCase() === email)) {
+        showToast("Duplicate User", `${email} already exists in CloudGuardDB.users.`, "critical");
+        return;
+      }
+
+      const newUser = {
+        user_id: `USR-${100 + CloudGuardDB.users.length + 1}`,
+        full_name: name,
+        email,
+        password_hash: pass,
+        role_id: roleId,
+        department: dept,
+        last_login: "Never"
+      };
+
+      CloudGuardDB.users.push(newUser);
+      const assignedRole = CloudGuardDB.roles.find(r => r.role_id === roleId);
+      appendAuditLog("USER_CREATED", newUser.user_id, `Admin added ${email} (${assignedRole.role_name})`);
+      persistDatabase();
+
+      document.getElementById("admin-add-user-form").reset();
+      activeDbTable = "users";
+      refreshConsoleUI();
+      showToast("User Provisioned", `${name} added to CloudGuardDB.users as ${assignedRole.role_name}.`, "emerald");
+    }
+
+    /* ========================================================================
+       13. CSV & PRINTABLE PDF REPORT EXPORTS
+       ======================================================================== */
+    function toggleExportDropdown(e) {
+      e.stopPropagation();
+      document.getElementById("export-dropdown-menu").classList.toggle("hidden");
+    }
+
+    document.addEventListener("click", () => {
+      const menu = document.getElementById("export-dropdown-menu");
+      if (menu && !menu.classList.contains("hidden")) {
+        menu.classList.add("hidden");
+      }
+    });
+
+    function downloadFindingsCsvReport() {
+      const scoped = getScopedFindings();
+      const headers = ["Finding_ID", "Rule_ID", "Category", "Severity", "Weight", "CIS_Control", "Status", "Resource_Name", "ARN", "Account_ID", "Region", "Detected_At", "Resolved_By"];
+      const rows = scoped.map(f => {
+        const r = CloudGuardDB.security_rules.find(x => x.rule_id === f.rule_id);
+        const a = CloudGuardDB.cloud_assets.find(x => x.asset_id === f.asset_id);
+        return [
+          f.finding_id, r.rule_id, r.category, r.severity, r.weight, r.cis_control,
+          f.status, a.resource_name, a.arn, a.account_id, a.region, f.detected_at, f.resolved_by || ""
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(",");
+      });
+
+      const csv = [headers.join(","), ...rows].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `CloudGuard_CSPM_Findings_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      appendAuditLog("EXPORT_CSV", "scan_findings", `Exported ${rows.length} findings to CSV.`);
+      persistDatabase();
+      refreshConsoleUI();
+      showToast("CSV Exported", `Downloaded ${rows.length} posture findings.`, "emerald");
+    }
+
+    function openPrintablePdfModal() {
+      const scoped = getScopedFindings();
+      const openList = scoped.filter(f => f.status === "OPEN");
+      const latestScan = CloudGuardDB.scan_history[CloudGuardDB.scan_history.length - 1];
+
+      const rowsHtml = scoped.map(f => {
+        const r = CloudGuardDB.security_rules.find(x => x.rule_id === f.rule_id);
+        const a = CloudGuardDB.cloud_assets.find(x => x.asset_id === f.asset_id);
+        return `
+          <tr>
+            <td style="font-family:monospace; font-weight:700;">${r.rule_id}</td>
+            <td>${r.category}</td>
+            <td><strong>${r.severity}</strong></td>
+            <td>${r.cis_control}</td>
+            <td>${a.resource_name}<br><span style="font-size:9.5px; color:#475569;">${a.account_id} (${a.region})</span></td>
+            <td>${r.title}</td>
+            <td style="font-weight:700; color:${f.status === 'OPEN' ? '#DC2626' : '#059669'};">${f.status}</td>
+          </tr>
+        `;
+      }).join("");
+
+      document.getElementById("pdf-sheet-body").innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #0F172A; padding-bottom:14px; margin-bottom:16px;">
+          <div>
+            <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#2563EB; letter-spacing:0.06em;">CloudGuard CSPM Enterprise Audit Evidence</div>
+            <h1 style="font-size:20px; font-weight:800; margin-top:3px;">AWS Cloud Security Posture Assessment Report</h1>
+            <p style="font-size:11.5px; color:#475569; margin-top:3px;">Generated: ${new Date().toLocaleString()} • Operator: ${activeUser ? activeUser.full_name : "Security Admin"} (${activeRole ? activeRole.role_name : "Admin"})</p>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:10.5px; font-weight:700; color:#475569; text-transform:uppercase;">Posture Score</div>
+            <div style="font-size:28px; font-weight:800; color:${latestScan.posture_score >= 80 ? '#059669' : '#DC2626'}; line-height:1;">${latestScan.posture_score}%</div>
+            <div style="font-size:10.5px; color:#475569; margin-top:3px;">Scan ID: ${latestScan.scan_id}</div>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:16px;">
+          <div style="border:1px solid #CBD5E1; border-radius:6px; padding:10px; background:#F8FAFC;">
+            <div style="font-size:10px; font-weight:700; color:#475569;">MONITORED ASSETS</div>
+            <div style="font-size:18px; font-weight:800; margin-top:2px;">${getScopedAssets().length}</div>
+          </div>
+          <div style="border:1px solid #CBD5E1; border-radius:6px; padding:10px; background:#F8FAFC;">
+            <div style="font-size:10px; font-weight:700; color:#475569;">OPEN EXPOSURES</div>
+            <div style="font-size:18px; font-weight:800; color:#DC2626; margin-top:2px;">${openList.length}</div>
+          </div>
+          <div style="border:1px solid #CBD5E1; border-radius:6px; padding:10px; background:#F8FAFC;">
+            <div style="font-size:10px; font-weight:700; color:#475569;">RESOLVED CONTROLS</div>
+            <div style="font-size:18px; font-weight:800; color:#059669; margin-top:2px;">${scoped.length - openList.length}</div>
+          </div>
+          <div style="border:1px solid #CBD5E1; border-radius:6px; padding:10px; background:#F8FAFC;">
+            <div style="font-size:10px; font-weight:700; color:#475569;">BENCHMARK</div>
+            <div style="font-size:14px; font-weight:800; margin-top:4px;">CIS AWS v3.0</div>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Rule</th>
+              <th>Pillar</th>
+              <th>Severity</th>
+              <th>CIS</th>
+              <th>Resource &amp; Account</th>
+              <th>Control Description</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+
+      appendAuditLog("EXPORT_PDF_VIEW", latestScan.scan_id, "Opened printable executive PDF audit report.");
+      persistDatabase();
+      refreshConsoleUI();
+      document.getElementById("pdf-report-modal").classList.remove("hidden");
+    }
+
+    function closePrintablePdfModal(e) {
+      if (e && e.target !== e.currentTarget) return;
+      document.getElementById("pdf-report-modal").classList.add("hidden");
+    }
+
+    /* ========================================================================
+       14. CLIPBOARD & TOAST UTILITIES
+       ======================================================================== */
+    function copyStringToClipboard(text, message) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("Copied", message, "blue");
+      } catch (e) {
+        showToast("Clipboard Error", "Unable to copy text.", "critical");
+      }
+      document.body.removeChild(ta);
+    }
+
+    function showToast(title, detail, tone = "blue") {
+      const stack = document.getElementById("toast-stack");
+      const card = document.createElement("div");
+      card.className = "toast-card";
+      const dotColor = tone === "emerald" ? "#10B981" : tone === "critical" ? "#EF4444" : tone === "warning" ? "#F59E0B" : "#3B82F6";
+
+      card.innerHTML = `
+        <span style="width:8px; height:8px; border-radius:50%; background:${dotColor}; margin-top:4px; flex-shrink:0;"></span>
+        <div>
+          <div style="font-weight:700; color:#F1F5F9;">${title}</div>
+          <div style="font-size:11.5px; color:#94A3B8; margin-top:2px;">${detail}</div>
+        </div>
+      `;
+      stack.appendChild(card);
+      setTimeout(() => {
+        card.style.opacity = "0";
+        card.style.transition = "opacity 0.2s ease";
+        setTimeout(() => card.remove(), 220);
+      }, 3400);
+    }
+
+    /* ========================================================================
+       15. BOOTSTRAP ON WINDOW LOAD
+       ======================================================================== */
+    window.onload = function () {
+      loadDatabase();
+      initAuthGate();
+      appendTerminalLine("[INIT] CloudGuard CSPM engine ready. 14 CIS rules loaded against 16 AWS assets.", "term-line-ok");
+
+      try {
+        const savedUid = localStorage.getItem(SESSION_KEY);
+        if (savedUid) {
+          const found = CloudGuardDB.users.find(u => u.user_id === savedUid);
+          if (found) {
+            startAuthenticatedSession(found, "ALL");
+          }
+        }
+      } catch (e) {}
+    };
+  </script>
+</body>
+</html>
